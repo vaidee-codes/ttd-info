@@ -63,6 +63,40 @@ export function selectMany(table, query) {
   return rest('GET', table, { query });
 }
 
+// Reads every matching row, a page at a time, stopping at `maxRows`. `query` is
+// an array of [key, value] pairs so one column can carry two filters
+// (created_at=gte.… and created_at=lt.…). `order` must be a stable sort.
+export async function selectAll(table, query, { order, pageSize = 1000, maxRows = 20000 } = {}) {
+  const rows = [];
+  for (let offset = 0; offset < maxRows; offset += pageSize) {
+    const page = await rest('GET', table, { query: [...query, ['order', order], ['limit', String(pageSize)], ['offset', String(offset)]] });
+    rows.push(...page);
+    if (page.length < pageSize) return { rows, truncated: false };
+  }
+  return { rows, truncated: true };
+}
+
+// Exact row count without reading the rows (PostgREST Content-Range).
+export async function countRows(table, query) {
+  const config = ledgerConfig();
+  if (!config) throw new ProviderError(503, 'LEDGER_NOT_CONFIGURED');
+  const params = new URLSearchParams([...query, ['select', '*'], ['limit', '1']]);
+  let response;
+  try {
+    response = await fetch(`${config.url}/rest/v1/${table}?${params}`, {
+      method: 'HEAD',
+      headers: { apikey: config.key, Authorization: 'Bearer ' + config.key, Prefer: 'count=exact' },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+    });
+  } catch {
+    throw new ProviderError(503, 'LEDGER_UNAVAILABLE');
+  }
+  if (!response.ok) throw new ProviderError(response.status >= 500 ? 503 : response.status, 'LEDGER_ERROR');
+  const total = Number(String(response.headers.get('content-range') || '').split('/')[1]);
+  if (!Number.isFinite(total)) throw new ProviderError(503, 'LEDGER_ERROR');
+  return total;
+}
+
 export async function insertOne(table, row, { onConflict, ignoreDuplicates = false } = {}) {
   const rows = await rest('POST', table, {
     query: onConflict ? { on_conflict: onConflict } : {},
