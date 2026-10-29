@@ -11,7 +11,7 @@ process.env.RESEND_API_KEY = 're_test';
 process.env.RESEND_FROM = 'TTD Autofill <alerts@example.com>';
 process.env.ALERT_EMAIL = 'owner@example.com';
 
-const watch = (await import('../api/health-watch.mjs')).default;
+const { default: watch, HEALTH_CANARY_KEY } = await import('../api/health-watch.mjs');
 
 function world(t) {
   const w = { tables: { backup_runs: [{ at: new Date().toISOString(), ok: true }], orders: [], email_outbox: [], alert_state: [] }, keygenUp: true, keygenDbUp: true, ledgerDown: false, emails: [] };
@@ -23,7 +23,17 @@ function world(t) {
     const body = opts.body ? JSON.parse(opts.body) : null;
     if (u.host === 'keygen.test') {
       if (!w.keygenUp) throw new TypeError('down');
+      if (u.pathname.endsWith('/validate-key') && body.meta.key === HEALTH_CANARY_KEY) {
+        // As on 2026-10-29: a real licence's validation is recorded in Redis, so only it fails.
+        if (w.keygenWritesDown) return json({ errors: [{ code: 'INTERNAL' }] }, 500);
+        return w.canaryMissing ? json({ data: null, meta: { valid: false, code: 'NOT_FOUND' } }) : json({ data: { id: 'lic-canary' }, meta: { valid: false, code: 'SUSPENDED' } });
+      }
       if (u.pathname.endsWith('/validate-key')) return w.keygenDbUp ? json({ data: null, meta: { valid: false, code: 'NOT_FOUND' } }) : json({ errors: [{ code: 'INTERNAL' }] }, 500);
+      if (u.pathname.endsWith('/licenses') && method === 'POST') {
+        w.canaryCreated = body;
+        w.canaryMissing = false;
+        return json({ data: { id: 'lic-canary', attributes: { suspended: body.data.attributes.suspended } } }, 201);
+      }
       return new Response(null, { status: 204 });
     }
     if (u.host === 'api.resend.com') { w.emails.push(body); return json({ id: 'x' }); }
@@ -160,4 +170,62 @@ test('health-watch: emails sent through a backup provider raise the "email on SE
   assert.deepEqual((await run()).body.alerts, ['email_on_ses']);
   assert.match(w.emails.at(-1).subject, /ALERT: email on ses/);
   assert.match(w.emails.at(-1).text, /resend: 1/);
+});
+
+// The canary check needs the product token, so it only runs where the licensing
+// env is configured; the tests above run without it.
+async function withProductToken(fn) {
+  process.env.KEYGEN_PRODUCT_TOKEN = 'prod-token'; process.env.KEYGEN_PRODUCT_ID = 'prod-1';
+  try { return await fn(); } finally { delete process.env.KEYGEN_PRODUCT_TOKEN; delete process.env.KEYGEN_PRODUCT_ID; }
+}
+
+test('health-watch: Keygen up and the suspended canary validating is green', async (t) => {
+  quiet(t);
+  const w = world(t);
+  await withProductToken(async () => assert.deepEqual((await run()).body.alerts, []));
+  assert.equal(w.emails.length, 0);
+});
+
+test('health-watch: Keygen failing to record a real licence check alerts even though health and unknown keys pass', async (t) => {
+  quiet(t);
+  const w = world(t);
+  w.keygenWritesDown = true;
+  await withProductToken(async () => assert.deepEqual((await run()).body.alerts, ['keygen_writes']));
+  assert.match(w.emails[0].subject, /ALERT: keygen writes/);
+  assert.match(w.emails[0].text, /HTTP 500/);
+  assert.match(w.emails[0].text, /redis-cli info memory/);
+});
+
+test('health-watch: a missing canary is created suspended and expired on the 7-day policy, then validates green', async (t) => {
+  quiet(t);
+  const w = world(t);
+  w.canaryMissing = true;
+  process.env.KEYGEN_PLAN_POLICIES = JSON.stringify({ '7d': 'pol-7' });
+  try {
+    await withProductToken(async () => assert.deepEqual((await run()).body.alerts, []));
+  } finally { delete process.env.KEYGEN_PLAN_POLICIES; }
+  const { attributes, relationships } = w.canaryCreated.data;
+  assert.equal(attributes.key, HEALTH_CANARY_KEY);
+  assert.equal(attributes.suspended, true);
+  assert.ok(Date.parse(attributes.expiry) < Date.parse('2001-01-01'));
+  assert.equal(relationships.policy.data.id, 'pol-7');
+});
+
+test('health-watch: a missing canary that cannot be created alerts', async (t) => {
+  quiet(t);
+  const w = world(t);
+  w.canaryMissing = true;
+  await withProductToken(async () => assert.deepEqual((await run()).body.alerts, ['keygen_writes']));
+  assert.equal(w.canaryCreated, undefined);
+  assert.match(w.emails[0].text, /KEYGEN_PLAN_POLICIES/);
+});
+
+test('health-watch: without the Keygen product token the canary check is skipped', async (t) => {
+  t.mock.method(console, 'log', () => {});
+  const logs = [];
+  console.log.mock.mockImplementation((line) => logs.push(line));
+  const w = world(t);
+  w.keygenWritesDown = true;
+  assert.deepEqual((await run()).body.alerts, []);
+  assert.equal(JSON.parse(logs.at(-1)).checks.keygen_writes, 'skipped');
 });

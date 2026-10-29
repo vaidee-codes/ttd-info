@@ -1,4 +1,5 @@
-import { noKeepAlive } from './_keygen.mjs';
+import { ProviderConfigurationError } from './_dodo.mjs';
+import { createHealthCanary, noKeepAlive, validateKey } from './_keygen.mjs';
 import { sendEmail } from './_email.mjs';
 import { insertOne, selectMany, selectOne, updateWhere } from './_ledger.mjs';
 
@@ -62,6 +63,37 @@ async function checkKeygenDatabase() {
       : { ok: false, detail: `Keygen could not query its database (HTTP ${r.status}). If Supabase paused the "keygen" project: Supabase Dashboard → keygen → Restore.` };
   } catch {
     return { ok: false, detail: 'Keygen database check timed out. If Supabase paused the "keygen" project: Supabase Dashboard → keygen → Restore.' };
+  }
+}
+
+// The checks above never make Keygen write: /v1/health and an unknown key touch
+// no Redis. On 2026-10-29 Redis was full for ~12 h and both stayed green while
+// every real validate-key returned 500. Validating a real licence makes Keygen
+// record the validation (Sidekiq jobs in Redis), which is the path that broke.
+// The canary is created on first use, suspended and expired, so the key (public
+// in this repo) unlocks nothing.
+export const HEALTH_CANARY_KEY = 'TTD-HEALTH-CANARY-SUSPENDED';
+
+function canaryPolicy() {
+  try {
+    return JSON.parse(String(process.env.KEYGEN_PLAN_POLICIES || '{}'))['7d'] || null;
+  } catch {
+    return null;
+  }
+}
+
+async function checkKeygenWrites() {
+  try {
+    let { code } = await validateKey(HEALTH_CANARY_KEY, null, { timeoutMs: 10000 });
+    if (code === 'NOT_FOUND' && canaryPolicy()) {
+      await createHealthCanary({ key: HEALTH_CANARY_KEY, policyId: canaryPolicy() });
+      ({ code } = await validateKey(HEALTH_CANARY_KEY, null, { timeoutMs: 10000 }));
+    }
+    if (code === 'NOT_FOUND') return { ok: false, detail: 'The Keygen health-canary licence is missing and could not be created (is KEYGEN_PLAN_POLICIES set?).' };
+    return { ok: true };
+  } catch (error) {
+    if (error instanceof ProviderConfigurationError) return null;
+    return { ok: false, detail: `Keygen could not record a licence check (HTTP ${error.status || 'error'}), so licence refreshes and new keys are failing. Most likely its Redis is full: on the Keygen VPS run docker exec keygen-redis-1 redis-cli info memory, and llen queue:default / queue:logs.` };
   }
 }
 
@@ -132,7 +164,7 @@ export async function restorePausedSupabase() {
   return actions;
 }
 
-const CHECKS = { keygen: checkKeygen, keygen_db: checkKeygenDatabase, backup: checkBackup, paid_unfulfilled: checkPaidUnfulfilled, email_failures: checkEmailFailures, email_backlog: checkEmailBacklog, email_on_ses: checkEmailOnSes };
+const CHECKS = { keygen: checkKeygen, keygen_db: checkKeygenDatabase, keygen_writes: checkKeygenWrites, backup: checkBackup, paid_unfulfilled: checkPaidUnfulfilled, email_failures: checkEmailFailures, email_backlog: checkEmailBacklog, email_on_ses: checkEmailOnSes };
 
 async function notify(subject, lines, idempotencyKey) {
   const to = String(process.env.ALERT_EMAIL || '').trim();

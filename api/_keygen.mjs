@@ -194,6 +194,23 @@ export async function licenseAction(licenseId, action) {
   return json && json.data || null;
 }
 
+// health-watch's canary: born suspended and long expired, so its (public) key
+// unlocks nothing even if a later step fails. A concurrent create (staging and
+// production share Keygen) is reported as 409/422 and means it now exists.
+export async function createHealthCanary({ key, policyId }) {
+  try {
+    const json = await keygen('/licenses', {
+      method: 'POST',
+      body: { data: { type: 'licenses', attributes: { key, suspended: true, expiry: '2000-01-01T00:00:00.000Z', metadata: { source: 'health-canary' } },
+        relationships: { policy: { data: { type: 'policies', id: policyId } } } } }
+    });
+    const license = json && json.data;
+    if (license && license.id && !license.attributes.suspended) await licenseAction(license.id, 'suspend');
+  } catch (error) {
+    if (!(error instanceof ProviderError && [409, 422].includes(error.status))) throw error;
+  }
+}
+
 export async function setLicenseExpiry(licenseId, expiry) {
   const json = await keygen('/licenses/' + encodeURIComponent(licenseId), {
     method: 'PATCH', body: { data: { type: 'licenses', attributes: { expiry } } }
