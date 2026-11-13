@@ -94,9 +94,6 @@
 .pass-alt-pay[hidden]{display:none}
 .pass-alt-pay:hover{color:var(--violet-dark)}
 .pass-alt-pay:disabled{opacity:.5;cursor:default}
-.pass-last-email{justify-self:start;margin:-2px 0 4px;padding:0;border:0;background:none;color:var(--violet);font:inherit;font-size:.88rem;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
-.pass-last-email[hidden]{display:none}
-.pass-last-email:hover{color:var(--violet-dark)}
 .pass-field-error{margin:0 0 8px;color:#b91c1c;font-size:.85rem;font-weight:600}
 .pass-field-error[hidden]{display:none}
 .pass-contact-mobile{display:grid;gap:6px}
