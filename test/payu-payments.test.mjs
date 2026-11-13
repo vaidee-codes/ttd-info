@@ -212,6 +212,18 @@ test('payu checkout returns a signed hosted-checkout form for a server-priced or
   assert.equal(order.razorpay_mode, 'test');
 });
 
+test('payu opens on UPI by default and on every method when the buyer asks', async (t) => {
+  quiet(t);
+  world(t);
+  const upi = await start('7d');
+  assert.equal(upi.body.fields.enforce_paymethod, 'upi');
+  // Not part of the signature: the hash still covers exactly the signed fields.
+  assert.equal(upi.body.fields.hash, payuRequestHash(upi.body.fields, 'pu-test-salt'));
+  const all = await start('7d', randomUUID(), { pay_method: 'all' });
+  assert.equal(all.statusCode, 200);
+  assert.equal(all.body.fields.enforce_paymethod, undefined);
+});
+
 test('payu passes the optional mobile to PayU and refuses a bad one', async (t) => {
   quiet(t);
   world(t);
