@@ -96,7 +96,6 @@
       </div>
 
       <button class="pass-btn" id="get-pass">Get 7-day pass · ₹99</button>
-      <button type="button" class="pass-alt-pay" id="payu-other-methods" hidden>Pay by card, netbanking or wallet instead</button>
       <p class="pass-note" id="checkout-note">You'll enter your email and payment details on the secure checkout page.</p>
       <div class="pass-error" id="error"></div>
 
@@ -671,15 +670,6 @@
       if (PAYU_BOLT.test(hosts.bolt || '')) loadPayUBolt(hosts.bolt).catch(() => {});
     }
 
-    // PayU opens straight on UPI (one click to the QR); this link opens its
-    // full method list instead, for cards, netbanking and wallets.
-    let payuAllMethods = false;
-    document.getElementById('payu-other-methods').addEventListener('click', () => {
-      if (btn.disabled) return;
-      payuAllMethods = true;
-      btn.click();
-    });
-
     let payuBoltLoading = null;
     let payuBoltSrc = '';
     function loadPayUBolt(src) {
@@ -707,9 +697,7 @@
       const mobile = readMobile();
       const multi = selectedPlan === 'multi' ? multiPrice() : null;
       const planCode = multi ? multiPlan.value : selectedPlan;
-      const payMethod = payuAllMethods ? 'all' : 'upi';
-      payuAllMethods = false;
-      const body = { plan: planCode, quantity: multi ? multi.q : 1, request_id: requestId(), email, ...(mobile ? { phone: mobile } : {}), reminders: wantsReminders(), activate: autoActivate, extension_id: autoActivate ? installExtensionId : '', pay_method: payMethod };
+      const body = { plan: planCode, quantity: multi ? multi.q : 1, request_id: requestId(), email, ...(mobile ? { phone: mobile } : {}), reminders: wantsReminders(), activate: autoActivate, extension_id: autoActivate ? installExtensionId : '' };
       // Load PayU's script while our order is being created, not after it.
       const boltReady = payuInPage && PAYU_BOLT.test(payuBoltSrc) ? loadPayUBolt(payuBoltSrc).then(() => true, () => false) : null;
       let { res, data } = await startCheckout(body);
@@ -959,7 +947,6 @@
           document.getElementById('contact-fields').hidden = false;
           document.getElementById('mobile-field').hidden = !SHOW_MOBILE;
           payuBoltSrc = (config.payu && config.payu.bolt) || '';
-          document.getElementById('payu-other-methods').hidden = false;
           warmUpPayU(config.payu);
           const note = document.getElementById('checkout-note');
           if (note) note.textContent = 'Pay securely with UPI, card or netbanking. Your licence key appears here right after payment and is also emailed to you.';

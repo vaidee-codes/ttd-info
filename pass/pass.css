@@ -90,10 +90,6 @@
 .pass-contact input:focus{outline:2px solid #7c3aed;outline-offset:1px}
 .pass-contact input.invalid{border-color:#dc2626;background:#fef2f2;margin-bottom:0}
 .pass-contact input.invalid:focus{outline-color:#dc2626}
-.pass-alt-pay{display:block;margin:10px auto 0;padding:4px 8px;border:0;background:none;color:var(--violet);font:inherit;font-size:.9rem;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
-.pass-alt-pay[hidden]{display:none}
-.pass-alt-pay:hover{color:var(--violet-dark)}
-.pass-alt-pay:disabled{opacity:.5;cursor:default}
 .pass-field-error{margin:0 0 8px;color:#b91c1c;font-size:.85rem;font-weight:600}
 .pass-field-error[hidden]{display:none}
 .pass-contact-mobile{display:grid;gap:6px}

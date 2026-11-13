@@ -55,14 +55,10 @@ export function payuResponseHash(fields, salt) {
 // open PayU's in-page checkout (Checkout Plus, bolt.launch) from the `bolt`
 // script. The salt never leaves the server; the hash only proves these exact
 // fields came from us.
-// upiOnly: PayU's window opens straight on UPI ("Generate QR code", one click)
-// instead of the method list. enforce_paymethod is not part of the hash.
-export function payuCheckoutForm({ txnid, amountPaise, productinfo, email, phone, surl, furl, upiOnly = false }) {
+export function payuCheckoutForm({ txnid, amountPaise, productinfo, email, phone, surl, furl }) {
   const { key, salt, hosts } = payuConfig();
   const fields = { key, txnid, amount: payuAmount(amountPaise), productinfo, firstname: 'Customer', email, phone, surl, furl };
-  const signed = { ...fields, hash: payuRequestHash(fields, salt) };
-  if (upiOnly) signed.enforce_paymethod = 'upi';
-  return { action: hosts.pay, bolt: hosts.bolt, fields: signed };
+  return { action: hosts.pay, bolt: hosts.bolt, fields: { ...fields, hash: payuRequestHash(fields, salt) } };
 }
 
 export function verifyPayUResponse(fields) {

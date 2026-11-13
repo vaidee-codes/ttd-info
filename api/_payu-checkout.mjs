@@ -97,9 +97,7 @@ export async function payuCheckout(res, { plan, body, requestId, extensionId, si
       email,
       phone: phone || PLACEHOLDER_PHONE,
       surl: returnBase + back + '&result=ok',
-      furl: returnBase + back + '&result=failed',
-      // UPI unless the buyer chose "card, netbanking or wallet" on our page.
-      upiOnly: body.pay_method !== 'all'
+      furl: returnBase + back + '&result=failed'
     });
     await updateWhere('orders', { id: order.id }, { razorpay_order_id: txnid, ...tokenFields });
     console.log(JSON.stringify({ event: 'checkout_created', provider: 'payu', plan: plan.code, auto_activate: !!extensionId }));
