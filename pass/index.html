@@ -197,6 +197,13 @@
       event.preventDefault();
       if (!rememberingEmail && !btn.disabled) btn.click();
     });
+    // Browsers skip Enter-to-submit in a form with two text boxes (email +
+    // mobile) and no submit button, so Enter in either box presses the buy button.
+    contactForm.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' || event.isComposing || event.target.tagName !== 'INPUT' || event.target.type === 'checkbox') return;
+      event.preventDefault();
+      if (!btn.disabled) btn.click();
+    });
     function rememberEmail() {
       const email = buyerEmail.value.trim();
       if (contactForm.hidden || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
