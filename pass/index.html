@@ -462,13 +462,15 @@
     // retries while the key is being prepared. The purchase token keeps the key
     // retrievable only from this browser tab.
     async function confirmPayment(payload) {
-      for (let attempt = 0; attempt < 20; attempt++) {
+      // Ask again after 1 s for the first ~10 s (a gateway's status API can lag
+      // its own "paid" screen by a moment), then every 3 s, about a minute in all.
+      for (let attempt = 0; attempt < 27; attempt++) {
         const res = await fetch('/api/payment-confirm', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).catch(() => null);
         const data = res ? await res.json().catch(() => ({})) : {};
         if (res && res.ok && data.license_key) return data;
         if (res && res.status !== 202 && res.status < 500) throw new Error(data.message || 'The payment could not be confirmed.');
         btn.textContent = 'Payment received — preparing your key…';
-        await new Promise((r) => setTimeout(r, 3000));
+        await new Promise((r) => setTimeout(r, attempt < 10 ? 1000 : 3000));
       }
       return null;
     }
@@ -727,8 +729,8 @@
 
       let windowClosed = false;
       const early = (async () => {
-        for (let i = 0; i < 130 && !windowClosed; i++) {
-          await new Promise((r) => setTimeout(r, 1500));
+        for (let i = 0; i < 200 && !windowClosed; i++) {
+          await new Promise((r) => setTimeout(r, 1000));
           if (windowClosed) break;
           const res = await fetch('/api/payment-confirm', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(purchase) }).catch(() => null);
           const body = res && res.ok ? await res.json().catch(() => ({})) : {};
