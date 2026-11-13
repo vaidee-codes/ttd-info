@@ -618,15 +618,36 @@
       finish(confirmed);
     }
 
+    // Like Cashfree's warm-up: fetch PayU's script and open connections to the
+    // hosts its window loads from while the buyer is still choosing, so the click
+    // only waits for our order (~0.3 s) and PayU's own window.
+    const PAYU_BOLT = /^https:\/\/jssdk(-uat)?\.payu\.in\//;
+    function warmUpPayU(hosts) {
+      if (!hosts || !payuInPage) return;
+      for (const origin of hosts.preconnect || []) {
+        if (!/^https:\/\/[a-z0-9-]+\.payu\.in$/.test(origin)) continue;
+        const link = document.createElement('link');
+        link.rel = 'preconnect';
+        link.href = origin;
+        link.crossOrigin = 'anonymous';
+        document.head.appendChild(link);
+      }
+      if (PAYU_BOLT.test(hosts.bolt || '')) loadPayUBolt(hosts.bolt).catch(() => {});
+    }
+
+    let payuBoltLoading = null;
+    let payuBoltSrc = '';
     function loadPayUBolt(src) {
       if (window.bolt && window.bolt.launch) return Promise.resolve();
-      return new Promise((resolve, reject) => {
+      if (payuBoltLoading) return payuBoltLoading;
+      payuBoltLoading = new Promise((resolve, reject) => {
         const script = document.createElement('script');
         script.src = src;
         script.onload = () => resolve();
-        script.onerror = () => reject(new Error('Could not load the secure payment window.'));
+        script.onerror = () => { payuBoltLoading = null; script.remove(); reject(new Error('Could not load the secure payment window.')); };
         document.head.appendChild(script);
       });
+      return payuBoltLoading;
     }
 
     // PayU: by default the payment window opens on this page (Checkout Plus,
@@ -642,6 +663,8 @@
       const multi = selectedPlan === 'multi' ? multiPrice() : null;
       const planCode = multi ? multiPlan.value : selectedPlan;
       const body = { plan: planCode, quantity: multi ? multi.q : 1, request_id: requestId(), email, ...(mobile ? { phone: mobile } : {}), reminders: wantsReminders(), activate: autoActivate, extension_id: autoActivate ? installExtensionId : '' };
+      // Load PayU's script while our order is being created, not after it.
+      const boltReady = payuInPage && PAYU_BOLT.test(payuBoltSrc) ? loadPayUBolt(payuBoltSrc).then(() => true, () => false) : null;
       let { res, data } = await startCheckout(body);
       if (res.status === 409 && data.error === 'request_conflict') {
         sessionStorage.removeItem('ttdafCheckoutRequestId');
@@ -649,6 +672,7 @@
       }
       if (data.error === 'invalid_phone') throw fieldError('mobile', data.message);
       if (!res.ok || !data.action || !data.fields) throw new Error(data.message || 'Could not start checkout. Please try again.');
+      if (boltReady) await boltReady;
       const action = new URL(data.action);
       if (action.protocol !== 'https:' || !/(^|\.)payu\.in$/.test(action.hostname)) throw new Error('Could not start checkout. Please try again.');
       sessionStorage.setItem('ttdafPurchase', JSON.stringify({
@@ -658,7 +682,7 @@
 
       let boltFailed = false;
       try { boltFailed = sessionStorage.getItem('ttdafPayuRedirect') === '1'; } catch {}
-      if (payuInPage && !boltFailed && /^https:\/\/jssdk(-uat)?\.payu\.in\//.test(data.bolt || '')) {
+      if (payuInPage && !boltFailed && PAYU_BOLT.test(data.bolt || '')) {
         let ready = false;
         try {
           await loadPayUBolt(data.bolt);
@@ -703,8 +727,8 @@
 
       let windowClosed = false;
       const early = (async () => {
-        for (let i = 0; i < 100 && !windowClosed; i++) {
-          await new Promise((r) => setTimeout(r, 2000));
+        for (let i = 0; i < 130 && !windowClosed; i++) {
+          await new Promise((r) => setTimeout(r, 1500));
           if (windowClosed) break;
           const res = await fetch('/api/payment-confirm', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(purchase) }).catch(() => null);
           const body = res && res.ok ? await res.json().catch(() => ({})) : {};
@@ -866,6 +890,8 @@
         if (paymentProvider === 'payu') {
           document.getElementById('contact-fields').hidden = false;
           document.getElementById('mobile-field').hidden = !SHOW_MOBILE;
+          payuBoltSrc = (config.payu && config.payu.bolt) || '';
+          warmUpPayU(config.payu);
           const note = document.getElementById('checkout-note');
           if (note) note.textContent = 'Pay securely with UPI, card or netbanking. Your licence key appears here right after payment and is also emailed to you.';
         }

@@ -374,6 +374,25 @@ test('config reports payu with multi-pass pricing', async (t) => {
   assert.ok(r.body.bulk && r.body.bulk.tiers.length);
 });
 
+test('config gives the page PayU\'s script and hosts to warm up, never the key or salt', async (t) => {
+  quiet(t);
+  const r = res();
+  config({ method: 'GET', headers: { origin: 'https://ttd-info.vercel.app' } }, r);
+  assert.equal(r.body.payu.bolt, 'https://jssdk-uat.payu.in/bolt/bolt.min.js');
+  assert.deepEqual(r.body.payu.preconnect, ['https://jssdk-uat.payu.in', 'https://apitest.payu.in', 'https://test.payu.in']);
+  const text = JSON.stringify(r.body);
+  assert.ok(!text.includes('PUTESTKEY') && !text.includes('pu-test-salt'));
+  process.env.PAYU_MODE = 'production';
+  try {
+    const live = res();
+    config({ method: 'GET', headers: { origin: 'https://ttd-info.vercel.app' } }, live);
+    assert.equal(live.body.payu.bolt, 'https://jssdk.payu.in/bolt/bolt.min.js');
+    assert.ok(live.body.payu.preconnect.includes('https://api.payu.in'));
+  } finally {
+    process.env.PAYU_MODE = 'test';
+  }
+});
+
 test('PayU stays on the test host unless PAYU_MODE is exactly production', async () => {
   const { payuConfig } = await import('../api/_payu.mjs');
   assert.equal(payuConfig().hosts.pay, 'https://test.payu.in/_payment');

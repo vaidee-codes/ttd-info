@@ -18,6 +18,15 @@ export function payuConfig() {
   return { key, salt, live, hosts: live ? HOSTS.production : HOSTS.test };
 }
 
+// Public, key-free: what the pass page may warm up before the buyer clicks
+// (PayU's checkout script, and the hosts its payment window loads from).
+export function payuPublicHosts() {
+  const live = String(process.env.PAYU_MODE || '').trim().toLowerCase() === 'production';
+  return live
+    ? { bolt: HOSTS.production.bolt, preconnect: ['https://jssdk.payu.in', 'https://api.payu.in', 'https://secure.payu.in'] }
+    : { bolt: HOSTS.test.bolt, preconnect: ['https://jssdk-uat.payu.in', 'https://apitest.payu.in', 'https://test.payu.in'] };
+}
+
 function sha512(value) {
   return createHash('sha512').update(value, 'utf8').digest('hex');
 }

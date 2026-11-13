@@ -2,6 +2,7 @@ import { PLANS, WEEKLY_PLAN } from './_dodo.mjs';
 import { beginRequest, featureEnabled } from './_http.mjs';
 import { BULK_TIERS, MAX_QUANTITY } from './_pricing.mjs';
 import { paymentProvider } from './_razorpay.mjs';
+import { payuPublicHosts } from './_payu.mjs';
 
 function planView(plan) {
   return {
@@ -32,6 +33,8 @@ export default function handler(req, res) {
     payment_provider: paymentProvider(),
     // Multi-pass (one key, several browsers) — Razorpay, Cashfree, PhonePe and PayU checkouts; Dodo cannot sell it.
     bulk: paymentProvider() !== 'dodo' ? { max_quantity: MAX_QUANTITY, tiers: BULK_TIERS } : null,
+    // PayU: lets the page load PayU's script and connect to its hosts before the click.
+    ...(paymentProvider() === 'payu' ? { payu: payuPublicHosts() } : {}),
     plan: planView(WEEKLY_PLAN),
     plans: Object.values(PLANS).map(planView)
   });
