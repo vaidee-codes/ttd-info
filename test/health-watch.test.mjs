@@ -14,7 +14,7 @@ process.env.ALERT_EMAIL = 'owner@example.com';
 const watch = (await import('../api/health-watch.mjs')).default;
 
 function world(t) {
-  const w = { tables: { backup_runs: [{ at: new Date().toISOString(), ok: true }], orders: [], email_outbox: [], alert_state: [] }, keygenUp: true, keygenDbUp: true, keygenWrites: 'ok', ledgerDown: false, ledgerBlips: 0, emails: [] };
+  const w = { tables: { backup_runs: [{ at: new Date().toISOString(), ok: true }], orders: [], email_outbox: [], alert_state: [], rate_limit_hits: [] }, keygenUp: true, keygenDbUp: true, keygenWrites: 'ok', ledgerDown: false, ledgerBlips: 0, emails: [] };
   const json = (v, s = 200) => new Response(JSON.stringify(v), { status: s });
   const match = (row, [k, v]) => v.startsWith('neq.') ? String(row[k]) !== v.slice(4) : v.startsWith('eq.') ? String(row[k]) === v.slice(3) : v.startsWith('lt.') ? row[k] < v.slice(3) : v.startsWith('gte.') ? row[k] >= v.slice(4) : true;
   t.mock.method(globalThis, 'fetch', async (url, opts = {}) => {
@@ -47,6 +47,7 @@ function world(t) {
       rows.push(row);
       return json([row], 201);
     }
+    if (method === 'DELETE') { const keep = rows.filter((r) => !filters.every((f) => match(r, f))); w.deletes = (w.deletes || 0) + 1; rows.length = 0; rows.push(...keep); return new Response(null, { status: 204 }); }
     if (method === 'PATCH') { const hit = rows.filter((r) => filters.every((f) => match(r, f))); hit.forEach((r) => Object.assign(r, body)); return json(hit); }
     throw new Error('unexpected ' + url);
   });
@@ -220,4 +221,37 @@ test('health-watch: emails sent through a backup provider raise the "email on SE
   assert.deepEqual((await run()).body.alerts, ['email_on_ses']);
   assert.match(w.emails.at(-1).subject, /ALERT: email on ses/);
   assert.match(w.emails.at(-1).text, /resend: 1/);
+});
+
+test('health-watch: a burst of rate-limited licence requests alerts with the endpoints, then recovers', async (t) => {
+  quiet(t);
+  const w = world(t);
+  const minute = (agoMin) => new Date(Date.now() - agoMin * 60e3).toISOString();
+  w.tables.rate_limit_hits.push(
+    { bucket: minute(2), scope: 'license-activate', hits: 15 },
+    { bucket: minute(1), scope: 'license-refresh', hits: 6 },
+    { bucket: minute(45), scope: 'license-activate', hits: 999 }
+  );
+  assert.deepEqual((await run()).body.alerts, ['rate_limited']);
+  assert.equal(w.emails.length, 1);
+  assert.match(w.emails[0].subject, /ALERT: rate limited/);
+  assert.match(w.emails[0].text, /21 licence request\(s\) were refused in the last 10 min \(license-activate: 15, license-refresh: 6\)/);
+  assert.match(w.emails[0].text, /pass-license-key/);
+  w.tables.rate_limit_hits.length = 0;
+  assert.deepEqual((await run()).body.alerts, []);
+  assert.equal(w.emails.length, 2);
+  assert.match(w.emails[1].subject, /RECOVERED: rate limited/);
+});
+
+test('health-watch: a few refusals stay quiet and month-old counts are trimmed', async (t) => {
+  quiet(t);
+  const w = world(t);
+  w.tables.rate_limit_hits.push(
+    { bucket: new Date(Date.now() - 60e3).toISOString(), scope: 'license-refresh', hits: 19 },
+    { bucket: new Date(Date.now() - 40 * 24 * 3600e3).toISOString(), scope: 'license-activate', hits: 50 }
+  );
+  assert.deepEqual((await run()).body.alerts, []);
+  assert.equal(w.emails.length, 0);
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(w.tables.rate_limit_hits.length, 1);
 });

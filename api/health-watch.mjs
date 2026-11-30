@@ -1,6 +1,6 @@
 import { noKeepAlive } from './_keygen.mjs';
 import { sendEmail } from './_email.mjs';
-import { insertOne, selectMany, selectOne, updateWhere } from './_ledger.mjs';
+import { deleteOlderThan, insertOne, selectMany, selectOne, updateWhere } from './_ledger.mjs';
 
 const REMIND_EVERY_MS = 6 * 3600e3;
 // A check must fail twice, this far apart, before it counts: one dropped
@@ -131,6 +131,27 @@ async function checkEmailFailures() {
   return rows.length ? { ok: false, detail: `${rows.length} licence email(s) failed in the last 24 h` } : { ok: true };
 }
 
+// Licence requests the rate limiter refused (api/_rate-limit.mjs counts them
+// per minute in rate_limit_hits). On 2026-11-30 the firewall rule refused
+// ~3,000 activations in 50 min during a sale and no monitor noticed, because
+// every check above only sees errors. Customers see "Too many attempts".
+const RATE_LIMIT_WINDOW_MS = 10 * 60e3;
+const RATE_LIMIT_ALERT_AT = Number(process.env.RATE_LIMIT_ALERT_AT ?? 20);
+const RATE_LIMIT_KEEP_MS = 30 * 24 * 3600e3;
+
+async function checkRateLimited() {
+  const since = new Date(Date.now() - RATE_LIMIT_WINDOW_MS).toISOString();
+  const rows = await selectMany('rate_limit_hits', { select: 'scope,hits', bucket: 'gte.' + since, limit: '500' });
+  const by = {};
+  for (const r of rows) by[r.scope] = (by[r.scope] || 0) + Number(r.hits || 0);
+  const total = Object.values(by).reduce((a, b) => a + b, 0);
+  // Old minutes are only history; trim them so the table stays small.
+  deleteOlderThan('rate_limit_hits', 'bucket', new Date(Date.now() - RATE_LIMIT_KEEP_MS).toISOString()).catch(() => {});
+  if (total < RATE_LIMIT_ALERT_AT) return { ok: true };
+  const parts = Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}: ${v}`).join(', ');
+  return { ok: false, detail: `${total} licence request(s) were refused in the last 10 min (${parts}). Customers see "Too many attempts. Try again later." Check the Vercel Firewall rule "Pass licence-key observe" (rate-limit id pass-license-key) and raise its limit if this is real traffic; "limiter-error" means the limiter itself failed (we answer 503).` };
+}
+
 // Optional self-heal for a paused free-plan Supabase project. Needs a Supabase
 // personal access token (SUPABASE_ACCESS_TOKEN) and the project refs to watch
 // (SUPABASE_PROJECT_REFS, comma-separated). Without them we only alert.
@@ -158,7 +179,7 @@ export async function restorePausedSupabase() {
   return actions;
 }
 
-const CHECKS = { keygen: checkKeygen, keygen_db: checkKeygenDatabase, keygen_writes: checkKeygenWrites, backup: checkBackup, paid_unfulfilled: checkPaidUnfulfilled, email_failures: checkEmailFailures, email_backlog: checkEmailBacklog, email_on_ses: checkEmailOnSes };
+const CHECKS = { keygen: checkKeygen, keygen_db: checkKeygenDatabase, keygen_writes: checkKeygenWrites, backup: checkBackup, paid_unfulfilled: checkPaidUnfulfilled, email_failures: checkEmailFailures, email_backlog: checkEmailBacklog, email_on_ses: checkEmailOnSes, rate_limited: checkRateLimited };
 
 async function notify(subject, lines, idempotencyKey) {
   const to = String(process.env.ALERT_EMAIL || '').trim();

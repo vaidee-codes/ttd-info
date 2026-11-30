@@ -115,6 +115,11 @@ export async function updateWhere(table, filters, patch) {
   return rest('PATCH', table, { query: eq(filters), body: { ...patch, ...(table === 'orders' ? { updated_at: new Date().toISOString() } : {}) }, prefer: 'return=representation' });
 }
 
+// Housekeeping for append-only monitoring tables: DELETE rows with column < iso.
+export async function deleteOlderThan(table, column, iso) {
+  return rest('DELETE', table, { query: { [column]: 'lt.' + iso } });
+}
+
 // PostgREST RPC: POST /rest/v1/rpc/<fn> with named arguments.
 export async function rpc(fn, args) {
   const config = ledgerConfig();
