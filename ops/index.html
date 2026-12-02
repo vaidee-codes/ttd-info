@@ -155,7 +155,7 @@
       if (!reason) return;
       try {
         const data = await api('/api/ops/reset-activations', { license_id: licenseId, ...(machineId ? { machine_id: machineId } : {}), reason });
-        msg('search-msg', 'Removed ' + data.removed + ' activation(s). The customer can activate again now; the old browser locks within 8 hours.', 'ok');
+        msg('search-msg', 'Removed ' + data.removed + ' activation(s). The customer can activate again now; the old browser locks within about 8 hours if it is online (at most 36 hours).', 'ok');
         search();
       } catch (e) { msg('search-msg', e.message, 'err'); }
     }
@@ -187,13 +187,13 @@
         if (value === null) return;
         if (value.trim() && value.trim() !== l.email) extra.to = value.trim();
       }
-      if (action === 'suspend' && !confirm('Suspend this key? Its browsers stop working within 8 hours. You can reinstate it later.')) return;
+      if (action === 'suspend' && !confirm('Suspend this key? Its browsers stop working within about 8 hours if online (at most 36 hours). You can reinstate it later.')) return;
       const reason = prompt('Why? (recorded in the audit log)');
       if (!reason) return;
       try {
         const data = await api('/api/ops/licence-action', { license_id: l.id, action, reason, ...extra });
         const done = {
-          suspend: 'Key suspended. Its browsers lock within 8 hours.',
+          suspend: 'Key suspended. Its browsers lock within about 8 hours if online (at most 36 hours).',
           reinstate: 'Key reinstated.',
           set_expiry: 'Expiry changed to ' + fmt(data.expiry) + '.',
           resend_email: 'Licence email sent to ' + data.to + '.'

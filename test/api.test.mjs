@@ -426,7 +426,8 @@ test('a valid no-expiry supporter key receives only a short-lived token', async 
   const payload = JSON.parse(Buffer.from(res.body.entitlement_token.split('.')[1], 'base64url').toString('utf8'));
   assert.equal(payload.product_id, productId);
   assert.equal(payload.provider_expiry, null);
-  assert.equal(payload.exp - payload.iat, 8 * 3600);
+  assert.equal(payload.exp - payload.iat, 36 * 3600);
+  assert.equal(payload.renew_at - payload.iat, 8 * 3600);
 });
 
 test('a complimentary pass-tier key expires its tier length from activation', async (t) => {
