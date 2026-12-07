@@ -3,7 +3,7 @@ const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&
 export function ssdSection() {
   observations.forEach(validateObservation);
   return `<section class="section" id="ssd-details">
-    <p class="eyebrow">SSD · beyond the balance</p><h2>Plan the collection.<br>Then plan the darshan.</h2>
+    <p class="eyebrow">Beyond the balance</p><h2>Collecting the token, then the darshan</h2>
     <nav class="chips" aria-label="SSD details"><a href="#ssd-reports">Ground reports</a><a href="#ssd-waits">Waiting times</a><a href="#ssd-questions">Before you travel</a></nav>
     <section class="section" id="ssd-reports"><h3>Reviewed ground reports</h3><p>Official figures appear above. Ground reports describe a particular counter and time; they do not replace the official balance.</p>
     ${observations.length ? observations.map(r=>`<article class="counter-card"><p class="eyebrow">Community report · historical observation</p><h3>${esc(r.counter)}</h3><p>${esc(r.summary)}</p><p>Collection date: ${esc(r.issuanceDate)} · Darshan date: ${esc(r.darshanDate)}</p><p>Observed: ${esc(r.observedAt)} · Reported: ${esc(r.reportedAt)}</p><p>Reviewed: ${esc(r.reviewedAt)}. This is not current availability.</p></article>`).join('') : '<p class="empty-state">No verified SSD ground reports have been published. Counter opening, queue length and issuance completion are not reported.</p>'}

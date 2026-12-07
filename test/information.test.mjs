@@ -49,7 +49,9 @@ test('seva records carry reviewed clock windows and the weekday timetable',()=>{
 test('information pages use the shared branded mark and support keeps shared styles',()=>{
  for(const file of ['index.html','guides.html','support.html']){
  const html=readFileSync(new URL(file,root),'utf8');
-  assert.match(html,/brand-mark[^>]*>⚡</);
+  assert.match(html,/class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"/);
+  assert.doesNotMatch(html,/⚡/);
+  assert.match(html,/href="\/brand\.css"/);
   assert.match(html,/> TTD Autofill<\/a>/);
  }
  const support=readFileSync(new URL('support.html',root),'utf8');

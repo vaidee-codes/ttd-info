@@ -1,9 +1,9 @@
 /* Professional Pass pages — extends site.css/planning.css */
 .pass-wrap{max-width:680px;margin:0 auto}
-.pass-hero{margin-top:24px;padding:56px 48px;border-radius:28px;color:#fff;background:radial-gradient(circle at 90% 10%,rgba(255,255,255,.16),transparent 30%),linear-gradient(135deg,#25143d,#5b21b6)}
-.pass-hero .eyebrow{color:#cdbdf2}
+.pass-hero{margin-top:24px;padding:56px 48px;border-radius:28px;color:#fff;background:#1f1b16}
+.pass-hero .eyebrow{color:#c9b999}
 .pass-hero h1{margin:6px 0 10px;font-size:clamp(2rem,5vw,3.2rem);line-height:1.1}
-.pass-hero>p{margin:0;color:#ddd3eb;font-size:1.05rem}
+.pass-hero>p{margin:0;color:#d8ccb9;font-size:1.05rem}
 .pass-head{margin-top:14px;padding:0 4px}
 .pass-head .eyebrow{margin:0;color:var(--violet)}
 .pass-head h1{margin:2px 0 0;font-size:clamp(1.5rem,3.2vw,1.95rem);line-height:1.15}
@@ -11,8 +11,8 @@
 .pass-head+.pass-card{margin-top:12px}
 .pass-price-row{display:flex;align-items:baseline;gap:14px;margin-top:22px}
 .pass-price{font-size:2.6rem;font-weight:900}
-.pass-price small{font-size:.95rem;font-weight:600;color:#ddd3eb}
-.pass-price-old{color:#b9a7e8;text-decoration:line-through;font-size:1.05rem}
+.pass-price small{font-size:.95rem;font-weight:600;color:#d8ccb9}
+.pass-price-old{color:#c9b999;text-decoration:line-through;font-size:1.05rem}
 .pass-card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:24px 28px;margin-top:22px}
 .pass-card h2{margin-top:0;font-size:1.25rem}
 .pass-card .pass-after-buy{margin-top:28px}
@@ -21,33 +21,33 @@
 .pass-feature-list{display:grid;gap:12px;margin:0;padding:0;list-style:none}
 .pass-feature-list li{display:flex;gap:12px;align-items:flex-start;color:var(--muted);font-size:.95rem}
 .pass-feature-list li b{color:var(--ink)}
-.pass-check{display:flex;gap:12px;align-items:flex-start;margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:#faf8ff}
-.pass-check input{width:20px;height:20px;margin:2px 0 0;accent-color:#5b21b6}
+.pass-check{display:flex;gap:12px;align-items:flex-start;margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:#fffdf8}
+.pass-check input{width:20px;height:20px;margin:2px 0 0;accent-color:#8c1d13}
 .pass-check label{font-weight:700;color:var(--ink)}
 .pass-check small{display:block;color:var(--muted);font-weight:400;margin-top:3px}
 .pass-field{width:100%;box-sizing:border-box;padding:13px 14px;border:1px solid var(--line);border-radius:12px;font:inherit;font-size:.95rem;margin-top:8px}
-.pass-field:focus{outline:2px solid #b798ec;border-color:#7c3aed}
-.pass-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:16px;padding:15px 20px;border:0;border-radius:14px;font:inherit;font-weight:800;font-size:1.02rem;color:#fff;background:linear-gradient(135deg,#4c1d95,#7c3aed);cursor:pointer;text-decoration:none;transition:filter .15s ease,transform .15s ease}
+.pass-field:focus{outline:2px solid #c9b999;border-color:#b1261a}
+.pass-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:16px;padding:15px 20px;border:0;border-radius:14px;font:inherit;font-weight:800;font-size:1.02rem;color:#fff;background:#b1261a;cursor:pointer;text-decoration:none;transition:filter .15s ease,transform .15s ease}
 .pass-btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
 .pass-btn:disabled{opacity:.6;cursor:wait;transform:none}
-.pass-sticky{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-top:1px solid var(--line);box-shadow:0 -10px 30px rgba(55,27,90,.1)}
+.pass-sticky{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-top:1px solid var(--line);box-shadow:0 -10px 30px rgba(60,40,20,.1)}
 .pass-sticky[hidden]{display:none}
 .pass-sticky .pass-btn{display:flex;max-width:640px;margin:0 auto}
-.pass-btn.ghost{background:transparent;color:var(--violet);border:1px solid #d8c9f4;width:auto}
+.pass-btn.ghost{background:transparent;color:var(--violet);border:1px solid #e2d8c4;width:auto}
 .pass-note{margin-top:12px;color:var(--muted);font-size:.85rem}
 .pass-error{display:none;margin-top:14px;padding:12px 14px;border-radius:12px;color:#7f1d1d;background:#fef2f2;border:1px solid #fecaca;font-size:.9rem}
 .pass-error.show{display:block}
-.pass-key{display:flex;gap:10px;align-items:center;margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:14px;background:#0f172a;color:#e2e8f0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92rem;word-break:break-all}
-.pass-key button{flex:0 0 auto;padding:8px 12px;border:0;border-radius:8px;background:#7c3aed;color:#fff;font-weight:700;cursor:pointer}
+.pass-key{display:flex;gap:10px;align-items:center;margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:14px;background:#1f1b16;color:#e2d8c4;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92rem;word-break:break-all}
+.pass-key button{flex:0 0 auto;padding:8px 12px;border:0;border-radius:8px;background:#b1261a;color:#fff;font-weight:700;cursor:pointer}
 .pass-status{display:flex;gap:10px;align-items:center;margin-top:18px;padding:13px 15px;border-radius:12px;font-size:.95rem;font-weight:600}
 .pass-status.ok{color:#14532d;background:#f0fdf4;border:1px solid #bbf7d0}
 .pass-status.warn{color:#78350f;background:#fffbeb;border:1px solid #fde68a}
-.pass-status.info{color:#4c1d95;background:#f5f3ff;border:1px solid #ddd6fe}
+.pass-status.info{color:#8c1d13;background:#f6ece0;border:1px solid #e2d8c4}
 .pass-count{margin-top:10px;color:var(--muted);font-size:.9rem}
 .pass-count b{color:var(--ink)}
 .pass-tabs{display:flex;gap:8px;margin-bottom:18px}
 .pass-tab{flex:1;padding:11px;border:1px solid var(--line);border-radius:12px;background:#fff;font:inherit;font-weight:700;color:var(--muted);cursor:pointer}
-.pass-tab.active{color:#fff;background:linear-gradient(135deg,#4c1d95,#7c3aed);border-color:transparent}
+.pass-tab.active{color:#fff;background:#b1261a;border-color:transparent}
 .pass-tabpane{display:none}
 .pass-tabpane.active{display:block}
 .pass-link{color:var(--violet);font-weight:750;text-decoration:none}
@@ -62,12 +62,12 @@
 .pass-plan-name{font-weight:800;color:var(--ink)}
 .pass-plan-price{font-size:1.25rem;font-weight:900;color:var(--violet)}
 .pass-plan-old{min-height:1em;color:var(--muted);text-decoration:line-through;font-size:.8rem}
-.pass-plan:hover{transform:translateY(-1px);border-color:#b798ec}
-.pass-plan.active{border-color:#7c3aed;box-shadow:0 0 0 3px rgba(124,58,237,.14)}
-.pass-plan.active::after{content:'✓';position:absolute;top:10px;right:12px;color:#7c3aed;font-weight:900}
+.pass-plan:hover{transform:translateY(-1px);border-color:#c9b999}
+.pass-plan.active{border-color:#b1261a;box-shadow:0 0 0 3px rgba(177,38,26,.14)}
+.pass-plan.active::after{content:'✓';position:absolute;top:10px;right:12px;color:#b1261a;font-weight:900}
 @media(max-width:680px){.pass-plans{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:340px){.pass-plans{grid-template-columns:1fr}}
-.pass-multi{margin-top:14px;padding:16px;border:1px solid var(--line);border-radius:14px;background:#faf8ff}
+.pass-multi{margin-top:14px;padding:16px;border:1px solid var(--line);border-radius:14px;background:#fffdf8}
 .pass-plan[hidden],.pass-multi[hidden]{display:none}
 .pass-multi-row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
 .pass-multi-row > div{flex:1 1 160px}
@@ -86,8 +86,8 @@
 .pass-contact[hidden]{display:none}
 .pass-contact label{font-weight:700;font-size:.92rem}
 .pass-contact label small{font-weight:400;color:var(--muted)}
-.pass-contact input{width:100%;padding:12px 14px;border:1px solid #d8c9f4;border-radius:12px;font:inherit;background:#fff;margin-bottom:8px}
-.pass-contact input:focus{outline:2px solid #7c3aed;outline-offset:1px}
+.pass-contact input{width:100%;padding:12px 14px;border:1px solid #e2d8c4;border-radius:12px;font:inherit;background:#fff;margin-bottom:8px}
+.pass-contact input:focus{outline:2px solid #b1261a;outline-offset:1px}
 .pass-contact input.invalid{border-color:#dc2626;background:#fef2f2;margin-bottom:0}
 .pass-contact input.invalid:focus{outline-color:#dc2626}
 .pass-field-error{margin:0 0 8px;color:#b91c1c;font-size:.85rem;font-weight:600}
@@ -95,10 +95,10 @@
 .pass-contact-mobile{display:grid;gap:6px}
 .pass-contact-mobile[hidden]{display:none}
 .pass-contact .pass-optin{display:flex;gap:10px;align-items:flex-start;margin-top:6px;font-weight:600;font-size:.9rem;cursor:pointer}
-.pass-contact .pass-optin input{width:18px;height:18px;padding:0;margin:2px 0 0;flex:none;accent-color:#5b21b6}
+.pass-contact .pass-optin input{width:18px;height:18px;padding:0;margin:2px 0 0;flex:none;accent-color:#8c1d13}
 .pass-contact .pass-optin[hidden]{display:none}
 .pass-contact .pass-optin small{font-weight:400;color:var(--muted)}
-.pass-contact .pass-optional{font-weight:650;color:#4b5563}
+.pass-contact .pass-optional{font-weight:650;color:#5c544a}
 /* Optional questions on the success page */
 .pass-survey h2 small{font-weight:500;font-size:.8rem;color:var(--muted)}
 .pass-survey form[hidden],.pass-survey [hidden]{display:none}
@@ -108,7 +108,7 @@
 .pass-chips label{cursor:pointer}
 .pass-chips input{position:absolute;opacity:0;pointer-events:none}
 .pass-chips span{display:inline-block;padding:8px 13px;border:1px solid var(--line);border-radius:999px;font-weight:600;font-size:.88rem;background:#fff}
-.pass-chips input:checked+span{background:#5b21b6;border-color:#5b21b6;color:#fff}
-.pass-chips input:focus-visible+span{outline:2px solid #b798ec;outline-offset:2px}
+.pass-chips input:checked+span{background:#8c1d13;border-color:#8c1d13;color:#fff}
+.pass-chips input:focus-visible+span{outline:2px solid #c9b999;outline-offset:2px}
 .pass-survey .pass-btn.ghost{margin-top:14px}
 .pass-survey-done{margin:6px 0 0;font-weight:700;color:#166534}

@@ -36,12 +36,79 @@ for (const scope of document.querySelectorAll('[data-filter-scope]')) {
   document.addEventListener('visibilitychange',()=>{ if(!document.hidden) update(); });
   update(); revealHash();
 }
-for (const item of document.querySelectorAll('[data-release-start]')) {
-  const status = item.querySelector('[data-release-status]');
-  const refresh = () => {
+const releaseCards = [...document.querySelectorAll('[data-release-start]')];
+const releaseList = document.querySelector('[data-release-list]');
+const releaseTools = document.querySelector('[data-release-tools]');
+const togglePast = document.querySelector('[data-toggle-past]');
+const nextPanel = document.querySelector('[data-next-release]');
+const isPast = card => card.dataset.state === 'released' || card.dataset.state === 'closed';
+let showPast = false;
+
+function el(tag, cls, text) {
+  const node = document.createElement(tag);
+  if(cls) node.className = cls;
+  if(text != null) node.textContent = text;
+  return node;
+}
+
+// The hero card shows the first release that is open now or still to come.
+function renderNext() {
+  const body = nextPanel?.querySelector('[data-next-body]');
+  if(!body) return;
+  const pick = releaseCards.find(c => c.dataset.state === 'open') || releaseCards.find(c => c.dataset.state === 'upcoming');
+  body.replaceChildren();
+  if(!pick) {
+    const empty = el('div', 'next-empty');
+    empty.append(el('p', 'next-title', 'No upcoming dates yet'), el('p', null, 'Every date published so far has passed. New dates go up here as soon as TTD announces them.'));
+    body.append(empty);
+    return;
+  }
+  const [month, weekday] = [...pick.querySelectorAll('.event-date span')].map(s => s.textContent);
+  const when = el('div', 'next-when');
+  const meta = el('div', 'next-meta');
+  meta.append(el('strong', null, `${month} · ${weekday}`), el('span', null, pick.querySelector('.release-time')?.textContent || ''));
+  when.append(el('span', 'next-day', pick.querySelector('.event-date strong').textContent), meta);
+  const title = el('a', 'next-title next-link', pick.querySelector('h3').textContent);
+  title.href = `#${pick.id}`;
+  const status = el('span', `release-status status-${pick.dataset.state}`, pick.querySelector('[data-release-status]').textContent);
+  body.append(when, title, el('p', 'next-for', pick.querySelector('.eyebrow').textContent), status);
+}
+
+function renderReleaseList() {
+  if(!releaseList) return;
+  const past = releaseCards.filter(isPast).length;
+  releaseList.classList.toggle('hide-past', !showPast);
+  releaseList.querySelector('[data-release-empty]').hidden = showPast || past < releaseCards.length;
+  releaseTools.hidden = past === 0;
+  togglePast.textContent = showPast ? 'Hide past releases' : `Show ${past} past release${past === 1 ? '' : 's'}`;
+  togglePast.setAttribute('aria-expanded', String(showPast));
+}
+
+function refreshReleases() {
+  for(const item of releaseCards) {
+    const status = item.querySelector('[data-release-status]');
     status.textContent = releaseStatus(item.dataset.releaseStart, item.dataset.releaseEnd || '');
     item.dataset.state = status.textContent.split(' ')[0].toLowerCase();
-  };
-  refresh();
-  document.addEventListener('visibilitychange', () => { if(!document.hidden) refresh(); });
+  }
+  renderReleaseList();
+  renderNext();
+}
+if(releaseCards.length) {
+  togglePast?.addEventListener('click', () => { showPast = !showPast; renderReleaseList(); });
+  refreshReleases();
+  document.addEventListener('visibilitychange', () => { if(!document.hidden) refreshReleases(); });
+}
+
+// Guides: mark the article being read in the side contents.
+const toc = document.querySelector('[data-reading-toc]');
+if(toc && 'IntersectionObserver' in window) {
+  const links = new Map([...toc.querySelectorAll('a[href^="#"]')].map(a => [a.getAttribute('href').slice(1), a]));
+  const observer = new IntersectionObserver(entries => {
+    for(const entry of entries) {
+      if(!entry.isIntersecting) continue;
+      for(const a of links.values()) a.removeAttribute('aria-current');
+      links.get(entry.target.id)?.setAttribute('aria-current', 'true');
+    }
+  }, { rootMargin: '-20% 0px -70% 0px' });
+  for(const id of links.keys()) { const target = document.getElementById(id); if(target) observer.observe(target); }
 }
