@@ -47,21 +47,19 @@ button,input,select,textarea{font:inherit}
 .i-arrow{transition:transform .15s ease}
 a:hover .i-arrow{transform:translateX(2px)}
 
-/* Navigation: a violet band like the extension's header. */
-.site-nav{position:relative;isolation:isolate;width:min(var(--width),calc(100% - 2*var(--gutter)));margin-inline:auto;min-height:68px;display:flex;align-items:center;justify-content:space-between;gap:24px;border:0;color:#fff}
-.site-nav::before{content:'';position:absolute;z-index:-1;top:0;bottom:0;left:calc(50% - 50vw);right:calc(50% - 50vw);background:linear-gradient(115deg,var(--band) 0%,var(--band-2) 60%,#6a55c6 100%)}
-.brand{display:inline-flex;align-items:center;gap:10px;color:inherit;text-decoration:none;font-weight:700;font-size:1.06rem;letter-spacing:-.01em;white-space:nowrap}
-.site-nav .brand,.site-nav .brand:hover{color:#fff}
-.brand-mark{display:block;width:34px;height:34px;flex:none;padding:2px;border-radius:10px;background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.14);overflow:hidden}
-.brand-mark img{display:block;width:100%;height:100%;border-radius:8px}
-.site-footer .brand-mark{box-shadow:none;border:1px solid var(--line)}
+/* Navigation */
+.site-nav{width:min(var(--width),calc(100% - 2*var(--gutter)));margin-inline:auto;min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:24px;border-bottom:1px solid var(--line);color:var(--ink)}
+.brand{display:inline-flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font-weight:700;font-size:1.06rem;letter-spacing:-.01em;white-space:nowrap}
+.brand:hover{color:var(--ink)}
+.brand-mark{display:block;width:34px;height:34px;flex:none;padding:2px;border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden}
+.brand-mark img{display:block;width:100%;height:100%;border-radius:7px}
 .nav-links{display:flex;align-items:center;gap:4px}
-.nav-links a{display:inline-flex;align-items:center;min-height:36px;padding:0 13px;border-radius:999px;color:#eef0ff;font-size:.94rem;font-weight:500;text-decoration:none;background:none;border:0}
-.nav-links a:hover{color:#fff;background:rgba(255,255,255,.16)}
-.nav-links a[aria-current=page]{color:var(--brand);background:#ede9dc;font-weight:600}
+.nav-links a{display:inline-flex;align-items:center;min-height:36px;padding:0 13px;border-radius:999px;color:var(--ink-2);font-size:.94rem;font-weight:500;text-decoration:none;background:none;border:0}
+.nav-links a:hover{color:var(--ink);background:var(--sunk)}
+.nav-links a[aria-current=page]{color:var(--brand);background:var(--brand-soft);font-weight:600}
 .nav-links .nav-pass{margin-left:6px;color:var(--brand-deep);background:var(--gold);font-weight:700}
 .nav-links .nav-pass:hover{color:var(--brand-deep);background:#f5d9a4}
-.nav-links .nav-pass[aria-current=page]{color:var(--brand-deep);background:var(--gold);box-shadow:inset 0 0 0 2px #fff}
+.nav-links .nav-pass[aria-current=page]{color:var(--brand-deep);background:var(--gold);box-shadow:inset 0 0 0 2px var(--brand-deep)}
 
 /* Buttons */
 .button{display:inline-flex;align-items:center;justify-content:center;gap:2px;min-height:46px;padding:0 20px;border:1px solid var(--brand);border-radius:10px;background:var(--brand);color:#fff;font-family:var(--sans);font-size:.98rem;font-weight:600;line-height:1.2;text-decoration:none;box-shadow:0 1px 2px rgba(31,26,54,.12);cursor:pointer;transition:background-color .15s ease,border-color .15s ease}
@@ -104,7 +102,7 @@ body:not(.info-site) .inner-hero .merchant-card span{color:var(--muted)}
 .pass-feature-list .feat-mark svg{width:16px;height:16px}
 
 @media(max-width:760px){
-  .site-nav{flex-wrap:wrap;gap:6px;padding:12px 0 10px;min-height:0}
+  .site-nav{flex-wrap:wrap;gap:6px;padding:14px 0 10px;min-height:0}
   .nav-links{width:100%;justify-content:space-between;gap:0;margin-inline:-6px}
   .nav-links a{padding:0 10px;font-size:.92rem;min-height:40px}
   .nav-links .nav-pass{margin-left:0}
@@ -114,5 +112,5 @@ body:not(.info-site) .inner-hero .merchant-card span{color:var(--muted)}
   body:not(.info-site) :is(.inner-hero,.pass-hero){padding-top:32px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
-@media print{.site-nav .nav-links{display:none}.site-nav{color:#000}.site-nav::before{display:none}}
+@media print{.site-nav .nav-links{display:none}}
 .visually-hidden{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
