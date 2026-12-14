@@ -98,6 +98,11 @@ body:not(.info-site) :is(.inner-hero,.pass-hero) .eyebrow{color:var(--brand);fon
 body:not(.info-site) .inner-hero .legal-meta{color:var(--muted)!important;font-size:.92rem!important}
 body:not(.info-site) .inner-hero .merchant-card{border:1px solid var(--line);background:var(--surface);color:var(--ink-2)}
 body:not(.info-site) .inner-hero .merchant-card span{color:var(--muted)}
+/* Privacy policy summary cards: drawn for the old dark header; on the light
+   page they need the light-card look and dark text. */
+body:not(.info-site) .inner-hero .policy-summary div{border:1px solid var(--line);background:var(--surface)}
+body:not(.info-site) .inner-hero .policy-summary strong{color:var(--ink)}
+body:not(.info-site) .inner-hero .policy-summary span{color:var(--muted)}
 .pass-feature-list .feat-mark{display:inline-grid;place-items:center;width:20px;height:20px;flex:none;margin-top:2px;color:var(--brand)}
 .pass-feature-list .feat-mark svg{width:16px;height:16px}
 
