@@ -105,11 +105,11 @@ export const counters = [
 // TTD booking release dates, copied from the "Latest updates" notices on the official booking portal.
 // Times are IST. Replace the list each month when TTD posts the next month's schedule.
 export const releases = {
- reviewed: '2026-12-12',
+ reviewed: '2026-12-14',
  source: 'booking',
  items: [
-  {id:'edip-mar-2027',start:'2026-12-19T10:00',end:'2026-12-21T10:00',forMonth:'March 2027',title:'Arjitha Seva Electronic DIP (lucky dip) registration',detail:'Suprabhatam, Thomala, Archana and Ashtadala Pada Padmaradhana Sevas. Registration stays open until 21 Dec, 10:00 AM.'},
-  {id:'arjitha-mar-2027',start:'2026-12-22T10:00',forMonth:'March 2027',title:'Arjitha Seva tickets',detail:'Kalyanotsavam, Unjal Seva, Arjitha Brahmotsavam and Sahasra Deepalankara Seva.'},
+  {id:'edip-mar-2027',start:'2026-12-19T10:00',end:'2026-12-21T10:00',forMonth:'March 2027',title:'Arjitha Seva Electronic DIP (lucky dip) registration',detail:'Suprabhatam, Thomala, Archana and Ashtadala Pada Padmaradhana Sevas. Registration stays open until 21 Dec, 10:00 AM; selected pilgrims pay by 23 Dec, 12 noon to confirm.'},
+  {id:'arjitha-mar-2027',start:'2026-12-22T10:00',forMonth:'March 2027',title:'Arjitha Seva tickets',detail:'Kalyanotsavam, Unjal Seva, Arjitha Brahmotsavam, Sahasra Deepalankara Seva and Srivari Teppotsavams.'},
   {id:'virtual-mar-2027',start:'2026-12-22T15:00',forMonth:'March 2027',title:'Online Seva (virtual participation) tickets'},
   {id:'angapradakshinam-mar-2027',start:'2026-12-23T10:00',forMonth:'March 2027',title:'Angapradakshinam tokens'},
   {id:'srivani-mar-2027',start:'2026-12-23T11:00',forMonth:'March 2027',title:'Srivani Trust darshan tickets'},
