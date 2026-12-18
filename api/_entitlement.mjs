@@ -3,12 +3,17 @@ import { createPrivateKey, createPublicKey, createSign, createVerify, randomUUID
 const ISSUER = 'https://ttd-info.vercel.app';
 const AUDIENCE = 'ttd-autofill-extension';
 const KEY_ID = 'ttdaf-es256-2026-08-r3';
-// 8-hour entitlement token. Cuts background refresh volume ~8x versus the
-// original 1h (each active passholder now re-validates against Dodo ~once per
-// 8h of use instead of hourly). Trade-off: a provider-side revocation/refund
-// takes up to 8h to lock a client out. `exp` is still capped at the provider
-// expiry below, so this never extends a pass past its real end date.
-const TOKEN_SECONDS = 8 * 60 * 60;
+// 36-hour entitlement token, renewed every 8 hours. A browser closed overnight
+// still holds a valid token the next morning, so booking-morning starts no
+// longer all wait on the licensing service at once (they renew quietly in the
+// background instead). `renew_at` tells the extension (7.8.0+) when to renew in
+// the background; older extensions ignore it and renew near `exp`.
+// Trade-off: a revocation, refund or removed activation reaches a browser at
+// its next renewal: within ~8 h while it is online, up to 36 h if it stays
+// offline (or runs an extension older than 7.8.0). `exp` is still capped at the
+// provider expiry below, so this never extends a pass past its real end date.
+const TOKEN_SECONDS = 36 * 60 * 60;
+export const RENEW_SECONDS = 8 * 60 * 60;
 let privateKey;
 let publicKey;
 
@@ -49,6 +54,8 @@ export function issueEntitlement({ productId, licenseKeyId, installationUuid, ac
     ? Math.min(nowSeconds + lifetime, providerExpirySeconds)
     : nowSeconds + lifetime;
   if (expiresAt <= nowSeconds) throw new Error('Provider licence has expired');
+  // Short tokens (outage grace, a pass ending soon) renew near `exp` instead.
+  const renewAt = nowSeconds + RENEW_SECONDS < expiresAt ? nowSeconds + RENEW_SECONDS : null;
 
   const header = { alg: 'ES256', typ: 'JWT', kid: KEY_ID };
   const payload = {
@@ -56,6 +63,7 @@ export function issueEntitlement({ productId, licenseKeyId, installationUuid, ac
     aud: AUDIENCE,
     iat: nowSeconds,
     exp: expiresAt,
+    ...(renewAt ? { renew_at: renewAt } : {}),
     jti: randomUUID(),
     product_id: productId,
     license_key_id: licenseKeyId,

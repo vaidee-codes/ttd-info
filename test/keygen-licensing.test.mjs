@@ -342,7 +342,7 @@ test('outage grace: a stale token with no recorded pass expiry keeps the 72 h-fr
   const a = (await call(activate, { license_key: l.key, installation_uuid: INSTALL_A })).body;
   w.keygenDown = true;
   const stale = issueEntitlement({ productId: WEEKLY, licenseKeyId: l.id, installationUuid: INSTALL_A, activationInstanceId: a.instance_id,
-    providerExpiry: null }, Date.now() - 4 * 86400e3).token;
+    providerExpiry: null }, Date.now() - 5 * 86400e3).token; // a 36 h token: ran out 3.5 days ago
   const r = await call(refresh, { license_key: l.key, instance_id: a.instance_id, entitlement_token: stale, installation_uuid: INSTALL_A });
   assert.equal(r.statusCode, 502);
 });
@@ -608,4 +608,30 @@ test('a Keygen answer cut off mid-body is "unavailable", never "licence invalid"
   w.truncateNext = 1;
   const act = await call(activate, { license_key: l.key, installation_uuid: INSTALL_B });
   assert.notEqual(act.body.error, 'licence_invalid');
+});
+
+test('entitlement: 36 h token with renew_at 8 h; short tokens renew near exp; never past the pass end', () => {
+  const decode = (t) => JSON.parse(Buffer.from(t.split('.')[1], 'base64url').toString());
+  const base = { productId: WEEKLY, licenseKeyId: 'lic_tok_1', installationUuid: INSTALL_A, activationInstanceId: 'inst_tok_1' };
+  const now = Date.now();
+  const nowS = Math.floor(now / 1000);
+
+  const long = decode(issueEntitlement({ ...base, providerExpiry: new Date(now + 10 * 86400e3).toISOString() }, now).token);
+  assert.equal(long.exp - nowS, 36 * 3600);
+  assert.equal(long.renew_at - nowS, 8 * 3600);
+
+  // A pass ending in 5 h: exp is capped at the pass end and there is no renew_at.
+  const ending = decode(issueEntitlement({ ...base, providerExpiry: new Date(now + 5 * 3600e3).toISOString() }, now).token);
+  assert.ok(Math.abs(ending.exp - (nowS + 5 * 3600)) <= 1);
+  assert.equal(ending.renew_at, undefined);
+
+  // A pass ending in 20 h: capped at the pass end, still renewed at 8 h.
+  const day = decode(issueEntitlement({ ...base, providerExpiry: new Date(now + 20 * 3600e3).toISOString() }, now).token);
+  assert.ok(Math.abs(day.exp - (nowS + 20 * 3600)) <= 1);
+  assert.equal(day.renew_at - nowS, 8 * 3600);
+
+  // Outage-grace tokens are short (2 h) and carry no renew_at.
+  const grace = decode(issueEntitlement({ ...base, providerExpiry: null, graceSince: nowS, seconds: 2 * 3600 }, now).token);
+  assert.equal(grace.exp - nowS, 2 * 3600);
+  assert.equal(grace.renew_at, undefined);
 });
