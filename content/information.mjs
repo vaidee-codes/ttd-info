@@ -105,16 +105,18 @@ export const counters = [
 // TTD booking release dates, copied from the "Latest updates" notices on the official booking portal.
 // Times are IST. Replace the list each month when TTD posts the next month's schedule.
 export const releases = {
- reviewed: '2026-12-14',
+ reviewed: '2026-12-18',
  source: 'booking',
  items: [
-  {id:'edip-mar-2027',start:'2026-12-19T10:00',end:'2026-12-21T10:00',forMonth:'March 2027',title:'Arjitha Seva Electronic DIP (lucky dip) registration',detail:'Suprabhatam, Thomala, Archana and Ashtadala Pada Padmaradhana Sevas. Registration stays open until 21 Dec, 10:00 AM; selected pilgrims pay by 23 Dec, 12 noon to confirm.'},
-  {id:'arjitha-mar-2027',start:'2026-12-22T10:00',forMonth:'March 2027',title:'Arjitha Seva tickets',detail:'Kalyanotsavam, Unjal Seva, Arjitha Brahmotsavam, Sahasra Deepalankara Seva and Srivari Teppotsavams.'},
-  {id:'virtual-mar-2027',start:'2026-12-22T15:00',forMonth:'March 2027',title:'Online Seva (virtual participation) tickets'},
+  {id:'edip-mar-2027',start:'2026-12-19T10:00',end:'2026-12-21T10:00',forMonth:'March 2027',title:'Arjitha Seva Electronic DIP (lucky dip) registration',detail:'Registration stays open until 21 Dec, 10:00 AM.'},
+  {id:'arjitha-mar-2027',start:'2026-12-22T10:00',forMonth:'March 2027',title:'Arjitha Seva tickets',detail:'Kalyanam, Unjal Seva, Arjitha Brahmotsavam, Sahasra Deepalankara Seva, and the Float Festival (18–22 March).'},
+  {id:'virtual-mar-2027',start:'2026-12-22T15:00',forMonth:'March 2027',title:'Online Seva (virtual participation) tickets',detail:'Kalyanotsavam, Unjal Seva, Arjitha Brahmotsavam and Sahasra Deepalankara Seva, with connected darshan.'},
   {id:'angapradakshinam-mar-2027',start:'2026-12-23T10:00',forMonth:'March 2027',title:'Angapradakshinam tokens'},
-  {id:'srivani-mar-2027',start:'2026-12-23T11:00',forMonth:'March 2027',title:'Srivani Trust darshan tickets'},
   {id:'senior-mar-2027',start:'2026-12-23T15:00',forMonth:'March 2027',title:'Senior Citizens / Differently-abled darshan quota'},
   {id:'sed-mar-2027',start:'2026-12-24T10:00',forMonth:'March 2027',title:'Special Entry Darshan (₹300)'},
-  {id:'accommodation-mar-2027',start:'2026-12-24T15:00',forMonth:'March 2027',title:'Tirumala and Tirupati accommodation'}
+  {id:'tiruchanoor-sed-jan-2027',start:'2026-12-24T10:00',forMonth:'January 2027',title:'Tiruchanoor Special Entry Darshan (₹200)'},
+  {id:'accommodation-mar-2027',start:'2026-12-24T15:00',forMonth:'March 2027',title:'Tirumala and Tirupati accommodation'},
+  {id:'local-temples-jan-2027',start:'2026-12-25T10:00',forMonth:'January 2027',title:'Local Temples Seva tickets'},
+  {id:'alipiri-homam-jan-2027',start:'2026-12-25T10:00',forMonth:'January 2027',title:'Alipiri Srinivasa Divyanugraha Visesha Homam'}
  ]
 };
