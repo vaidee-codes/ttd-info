@@ -104,6 +104,7 @@
         </section>
         <section class="ops-card">
           <h2 id="chart-revenue-title">Revenue (₹)</h2>
+          <div class="r-legend" id="legend-revenue"></div>
           <div class="r-chart" id="chart-revenue"></div>
         </section>
 
@@ -142,11 +143,12 @@
     const PREF_KEY = 'ttdafReportPrefs';
     const SERIES = [
       { key: 'online', label: 'Online', color: '#2a78d6' },
+      { key: 'dodo', label: 'Dodo', color: '#8b5cf6' },
       { key: 'offline', label: 'Offline sale', color: '#eb6834' },
       { key: 'grant', label: 'Grant', color: '#1baf7a' }
     ];
     const SOURCE = Object.fromEntries(SERIES.map((s) => [s.key, s]));
-    const PLAN = { '7d': '7-day', '30d': '30-day', '90d': '90-day' };
+    const PLAN = { '7d': '7-day', '30d': '30-day', '90d': '90-day', supporter: 'Supporter' };
     const ACTION = { ops_login: 'Sign-ins', grant_created: 'Grants issued', offline_sale_created: 'Offline sales recorded', offline_licence_emailed: 'Offline keys emailed',
       reset_activations: 'Activations reset', deactivate_activation: 'Browsers deactivated', set_activation_limit: 'Browser limits changed',
       suspend: 'Keys suspended', reinstate: 'Keys reinstated', set_expiry: 'Expiries changed', resend_email: 'Emails re-sent' };
@@ -255,6 +257,7 @@
       const notes = [];
       if (L.awaiting_licence) notes.push(L.awaiting_licence + ' paid order(s) are still waiting for their licence. The reconcile job retries every 5 minutes; check the order in the payment gateway if this persists.');
       if (r.truncated.length) notes.push('Very large period: only the first 20,000 rows of ' + r.truncated.join(', ') + ' were read. Pick a shorter period for exact figures.');
+      if (r.dodo_missing) notes.push('Dodo sales are not in the ledger yet (table dodo_payments missing), so figures leave them out.');
       if (r.mode !== 'live') notes.push(r.mode === 'test' ? 'Showing online TEST payments only — not real money.' : 'Online figures include TEST payments.');
       $('notes').replaceChildren(...notes.map((n) => el('div', { class: 'r-note', text: n })));
 
@@ -262,10 +265,11 @@
       const conv = c.started ? Math.round((c.completed / c.started) * 100) + '% paid' : 'no checkouts';
       const e = Object.fromEntries(r.emails.by_status.map((x) => [x.key, x.count]));
       $('tiles').replaceChildren(
-        tile('New licences', num(L.total), num(L.online) + ' online · ' + num(L.offline) + ' offline · ' + num(L.grant) + ' grants'),
+        tile('New licences', num(L.total), num(L.online) + ' online · ' + (L.dodo ? num(L.dodo) + ' Dodo · ' : '') + num(L.offline) + ' offline · ' + num(L.grant) + ' grants'),
         tile('Passes (browsers)', num(L.passes), num(L.multi_pass) + ' multi-pass key' + (L.multi_pass === 1 ? '' : 's')),
-        tile('Revenue', inr(r.revenue.total_paise), inr(r.revenue.online_paise) + ' online · ' + inr(r.revenue.offline_paise) + ' offline'),
-        tile('Average online order', L.online ? inr(r.revenue.average_order_paise) : '—', num(L.online) + ' paid order' + (L.online === 1 ? '' : 's')),
+        tile('Revenue', inr(r.revenue.total_paise), inr(r.revenue.online_paise) + ' online · ' + (r.revenue.dodo_orders ? inr(r.revenue.dodo_paise) + ' Dodo · ' : '') + inr(r.revenue.offline_paise) + ' offline'),
+        tile('Average online order', r.revenue.online_orders ? inr(r.revenue.average_order_paise) : '—', num(r.revenue.online_orders) + ' paid order' + (r.revenue.online_orders === 1 ? '' : 's')
+          + (r.revenue.dodo_orders ? ' · ' + num(r.revenue.dodo_orders) + ' on Dodo' + (r.revenue.supporter_payments ? ' (' + num(r.revenue.supporter_payments) + ' supporter)' : '') : '')),
         tile('Checkouts', num(c.completed) + ' / ' + num(c.started), conv + ' · ' + num(c.abandoned) + ' not paid'),
         tile('Invoices issued', num(r.invoices_issued), 'Online and offline paid sales'),
         tile('Emails sent', num(e.sent || 0), num(e.queued || 0) + ' queued · ' + num(e.failed || 0) + ' failed in period')
@@ -276,7 +280,12 @@
       $('chart-revenue-title').textContent = 'Revenue ' + bucketName + ' (₹)';
       $('legend-licences').replaceChildren(...SERIES.map((s) => el('span', {}, [el('i', { style: 'background:' + s.color }), s.label])));
       barChart($('chart-licences'), r.series, SERIES.map((s) => ({ ...s, value: (p) => p[s.key] })), r.range.bucket, num);
-      barChart($('chart-revenue'), r.series, [{ key: 'revenue', label: 'Revenue', color: '#2a78d6', value: (p) => p.revenue_paise / 100 }], r.range.bucket, (v) => '₹' + num(Math.round(v)));
+      const REVENUE = [
+        { key: 'ledger', label: 'Online + offline', color: '#2a78d6', value: (p) => (p.revenue_paise - (p.dodo_revenue_paise || 0)) / 100 },
+        { key: 'dodo', label: 'Dodo', color: '#8b5cf6', value: (p) => (p.dodo_revenue_paise || 0) / 100 }
+      ];
+      $('legend-revenue').replaceChildren(...REVENUE.map((s) => el('span', {}, [el('i', { style: 'background:' + s.color }), s.label])));
+      barChart($('chart-revenue'), r.series, REVENUE, r.range.bucket, (v) => '₹' + num(Math.round(v)));
 
       $('plans').replaceChildren(r.plans.length ? table(['Pass', 'Licences', 'Passes', 'Revenue'], r.plans.map((p) => [PLAN[p.plan] || p.label, num(p.licences), num(p.passes), inr(p.revenue_paise)]), [1, 2, 3])
         : el('p', { class: 'r-empty', text: 'No licences in this period.' }));

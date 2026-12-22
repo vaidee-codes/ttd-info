@@ -43,6 +43,7 @@ function world(t, tables) {
     }
     if (u.host !== 'ledger.test' || !['GET', 'HEAD'].includes(method)) throw new Error('unexpected fetch ' + method + ' ' + url);
     const rows = w.tables[u.pathname.split('/').pop()];
+    if (!rows) return json({ code: 'PGRST205', message: 'Could not find the table' }, 404);
     const filters = [...u.searchParams].filter(([k]) => !['select', 'limit', 'offset', 'order'].includes(k));
     let out = rows.filter((r) => filters.every((f) => match(r, f)));
     if (method === 'HEAD') return new Response(null, { status: 200, headers: { 'Content-Range': `0-0/${out.length}` } });
@@ -81,6 +82,12 @@ const ledger = () => ({
     { order_id: 'o2', other_temple: ' srisailam. ', heard_from: 'friend', heard_from_detail: 'cousin', updated_at: '2026-10-04T05:10:00Z' },
     { order_id: 'o4', other_temple: 'Sabarimala', heard_from: null, heard_from_detail: null, updated_at: '2026-10-05T05:05:00Z' },
     { order_id: 'o5', other_temple: null, heard_from: 'google', heard_from_detail: null, updated_at: '2026-09-01T05:05:00Z' }
+  ],
+  dodo_payments: [
+    { payment_id: 'pay_a', paid_at: '2026-10-04T06:00:00Z', kind: 'pass', plan: '7d', currency: 'INR', amount_minor: 9900, amount_paise: 9900, refunded: false, email: 'd@example.com' },
+    { payment_id: 'pay_b', paid_at: '2026-10-04T07:00:00Z', kind: 'supporter', plan: 'supporter', currency: 'USD', amount_minor: 103, amount_paise: 8961, refunded: false, email: 's@example.com' },
+    { payment_id: 'pay_c', paid_at: '2026-10-05T06:00:00Z', kind: 'pass', plan: '7d', currency: 'INR', amount_minor: 9900, amount_paise: 9900, refunded: true, email: 'r@example.com' },
+    { payment_id: 'pay_d', paid_at: '2026-08-20T06:00:00Z', kind: 'pass', plan: '30d', currency: 'INR', amount_minor: 29900, amount_paise: 29900, refunded: false, email: 'e@example.com' }
   ],
   invoices: [{ id: 'i1', issued_at: '2026-10-05T03:01:00Z' }, { id: 'i2', issued_at: '2026-10-04T05:02:00Z' }],
   licence_authority: [
@@ -150,17 +157,22 @@ test('report: live licences, revenue and checkouts for a range, from the ledger 
   assert.equal(r.statusCode, 200, JSON.stringify(r.body));
   const rep = r.body.report;
   assert.equal(rep.mode, 'live');
-  assert.deepEqual(rep.licences, { total: 4, online: 2, offline: 1, grant: 1, passes: 10, multi_pass: 2, awaiting_licence: 0 });
-  assert.deepEqual(rep.revenue, { total_paise: 9900 + 52600 + 29900, online_paise: 62500, offline_paise: 29900, average_order_paise: 31250 });
+  // Dodo: one 7-day pass and one supporter payment (revenue only); the refunded one is left out.
+  assert.deepEqual(rep.licences, { total: 5, online: 2, dodo: 1, offline: 1, grant: 1, passes: 11, multi_pass: 2, awaiting_licence: 0 });
+  assert.deepEqual(rep.revenue, { total_paise: 9900 + 52600 + 9900 + 8961 + 29900, online_paise: 62500, dodo_paise: 18861, offline_paise: 29900,
+    online_orders: 4, dodo_orders: 2, supporter_payments: 1, average_order_paise: Math.round((62500 + 18861) / 4) });
   assert.deepEqual(rep.checkouts, { started: 3, completed: 2, abandoned: 1 });
-  assert.deepEqual(rep.plans.map((p) => [p.plan, p.licences, p.passes, p.revenue_paise]), [['7d', 2, 7, 9900], ['30d', 2, 3, 82500]]);
+  assert.deepEqual(rep.plans.map((p) => [p.plan, p.licences, p.passes, p.revenue_paise]), [['7d', 3, 8, 19800], ['30d', 2, 3, 82500], ['supporter', 0, 0, 8961]]);
+  assert.equal(rep.plans[2].label, 'Supporter (monthly)');
+  assert.equal(rep.dodo_missing, false);
   assert.deepEqual(rep.offline_methods, [{ key: 'upi', count: 1 }]);
   assert.equal(rep.invoices_issued, 2);
   assert.deepEqual(rep.ops_activity, [{ key: 'ops_login', count: 2 }, { key: 'grant_created', count: 1 }]);
   assert.deepEqual(rep.emails.by_status.map((e) => e.key).sort(), ['queued', 'sent']);
   assert.equal(rep.emails.queued_now, 1);
   assert.deepEqual(rep.on_record, { dodo_migrated: 2, razorpay: 1, grant: 1 });
-  assert.equal(rep.recent.length, 4);
+  assert.equal(rep.recent.length, 5);
+  assert.deepEqual(rep.recent.filter((x) => x.source === 'dodo').map((x) => [x.plan, x.amount_paise, x.email, x.detail]), [['7d', 9900, 'd@example.com', 'pay_a']]);
   // Buyer answers: live orders only, temples grouped ignoring case/punctuation, newest first.
   assert.equal(rep.feedback.answers, 2);
   assert.deepEqual(rep.feedback.heard_from.map((x) => x.key).sort(), ['friend', 'youtube']);
@@ -168,7 +180,8 @@ test('report: live licences, revenue and checkouts for a range, from the ledger 
   assert.deepEqual(rep.feedback.recent.map((x) => [x.email, x.plan, x.heard_from_detail]), [['a@example.com', '7d', null], ['b@example.com', '30d', 'cousin']]);
   assert.equal(rep.recent[0].source, 'grant');
   assert.equal(rep.series.length, 2);
-  assert.deepEqual(rep.series.map((s) => [s.bucket, s.online, s.offline, s.grant]), [['2026-10-04', 1, 0, 0], ['2026-10-05', 1, 1, 1]]);
+  assert.deepEqual(rep.series.map((s) => [s.bucket, s.online, s.dodo, s.offline, s.grant]), [['2026-10-04', 1, 1, 0, 0], ['2026-10-05', 1, 0, 1, 1]]);
+  assert.deepEqual(rep.series.map((s) => [s.revenue_paise, s.dodo_revenue_paise]), [[52600 + 18861, 18861], [9900 + 29900, 0]]);
   // Keygen: one admin check only. Ledger: reads only, one at a time.
   assert.deepEqual(w.calls.filter((c) => c.host === 'keygen.test').map((c) => c.path), ['/v1/accounts/acct-1/me']);
   assert.ok(w.calls.every((c) => c.host !== 'ledger.test' || ['GET', 'HEAD'].includes(c.method)));
@@ -178,6 +191,8 @@ test('report: test mode and all mode select which online orders count', async (t
   world(t, ledger());
   const testMode = (await call({ range: 'custom', from: '2026-10-05', to: '2026-10-05', mode: 'test', fresh: true })).body.report;
   assert.equal(testMode.licences.online, 1);
+  // Dodo sales were real money: never in a test-only report.
+  assert.equal(testMode.revenue.dodo_paise, 0);
   assert.equal(testMode.recent.find((x) => x.source === 'online').detail, 'test mode');
   const all = (await call({ range: 'custom', from: '2026-10-05', to: '2026-10-05', mode: 'all', fresh: true })).body.report;
   assert.equal(all.licences.online, 2);
@@ -206,4 +221,23 @@ test('report: operators only, and bad ranges are rejected', async (t) => {
   assert.equal((await call({ range: 'forever' })).statusCode, 400);
   assert.equal((await call({ range: 'today', mode: 'sandbox' })).statusCode, 400);
   assert.equal((await call({ range: 'custom', from: '2026-10-05', to: '2026-10-01' })).body.error, 'invalid_range');
+});
+
+test('report: Dodo sales count back to August, and a ledger without the table still reports', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  world(t, ledger());
+  const all = (await call({ range: 'all', fresh: true })).body.report;
+  assert.equal(all.revenue.dodo_paise, 9900 + 8961 + 29900);
+  assert.equal(all.licences.dodo, 2);
+  const aug = all.series.find((p) => p.bucket === '2026-08');
+  assert.deepEqual([aug.dodo, aug.dodo_revenue_paise], [1, 29900]);
+  const without = ledger();
+  delete without.dodo_payments;
+  world(t, without);
+  // (Another range than the earlier tests, so the endpoint's one-minute cache does not answer.)
+  const r = await call({ range: 'custom', from: '2026-10-03', to: '2026-10-05', fresh: true });
+  assert.equal(r.statusCode, 200);
+  assert.equal(r.body.report.dodo_missing, true);
+  assert.equal(r.body.report.revenue.dodo_paise, 0);
+  assert.equal(r.body.report.revenue.total_paise, 62500 + 29900);
 });

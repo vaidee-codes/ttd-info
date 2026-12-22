@@ -4,7 +4,9 @@ import { countRows, selectAll } from './_ledger.mjs';
 // Operations reports. Read-only, and built from the ledger alone: Keygen (the
 // one-worker VPS that serves every refresh) is never queried. Every licence
 // issued since the cutover has a ledger row — online orders (any gateway) and offline
-// sales/grants — so the ledger is the complete record of new licences.
+// sales/grants — so the ledger is the complete record of new licences. Sales made
+// on Dodo (Jul–Nov 2026) are copied into dodo_payments by
+// scripts/import-dodo-payments.mjs and count as their own source, "dodo".
 
 const IST_MS = 330 * 60 * 1000; // India has no daylight saving: always UTC+5:30
 const DAY_MS = 86400000;
@@ -85,7 +87,7 @@ export function bucketsBetween(from, to, bucket) {
 
 const between = (column, from, to) => [[column, 'gte.' + new Date(from).toISOString()], [column, 'lt.' + new Date(to).toISOString()]];
 const modeFilter = (mode) => mode === 'live' ? [['razorpay_mode', 'eq.live']] : mode === 'test' ? [['razorpay_mode', 'neq.live']] : [];
-const planLabel = (plan) => (PLANS[plan] && PLANS[plan].label) || plan || 'unknown';
+const planLabel = (plan) => (PLANS[plan] && PLANS[plan].label) || (plan === 'supporter' ? 'Supporter (monthly)' : plan) || 'unknown';
 
 // "Srisailam", "srisailam " and "SRISAILAM" are one answer; shown as first written.
 function templeCounts(feedback) {
@@ -116,6 +118,12 @@ export async function buildReport(span, mode) {
   const started = await read('orders', [['select', 'status,created_at'], ...between('created_at', span.from, span.to), ...modeFilter(mode)], 'created_at.asc,id.asc');
   const offline = await read('offline_sales', [['select', 'id,kind,method,plan,amount_inr,activations,email,reference,created_at'],
     ...between('created_at', span.from, span.to), ['status', 'eq.provisioned']], 'created_at.asc,id.asc');
+  // Dodo sales were all real money: none in a test-only report. Full refunds are left out.
+  // A ledger without the table yet (migration 016 not applied) answers 404: report without Dodo.
+  let dodoMissing = false;
+  const dodoPaid = mode === 'test' ? [] : await read('dodo_payments', [['select', 'payment_id,paid_at,kind,plan,currency,amount_minor,amount_paise,email'],
+    ...between('paid_at', span.from, span.to), ['refunded', 'eq.false']], 'paid_at.asc,payment_id.asc')
+    .catch((error) => { if (error && error.status === 404) { dodoMissing = true; return []; } throw error; });
   const emails = await read('email_outbox', [['select', 'status,kind,provider'], ...between('created_at', span.from, span.to)], 'created_at.asc,id.asc');
   const audits = await read('audit_events', [['select', 'action'], ...between('at', span.from, span.to)], 'at.asc,id.asc');
   const feedbackRows = await read('purchase_feedback', [['select', 'order_id,other_temple,heard_from,heard_from_detail,updated_at'],
@@ -135,7 +143,7 @@ export async function buildReport(span, mode) {
   const dodoMigrated = await countRows('licence_authority', [['source', 'eq.dodo-migrated']]);
 
   const seriesKeys = bucketsBetween(span.from, span.to, span.bucket);
-  const series = new Map(seriesKeys.map((k) => [k, { bucket: k, online: 0, offline: 0, grant: 0, revenue_paise: 0 }]));
+  const series = new Map(seriesKeys.map((k) => [k, { bucket: k, online: 0, dodo: 0, offline: 0, grant: 0, revenue_paise: 0, dodo_revenue_paise: 0 }]));
   const point = (ts) => series.get(bucketOf(Date.parse(ts), span.bucket));
   const plans = {};
   const planRow = (plan) => (plans[plan] ||= { plan, label: planLabel(plan), licences: 0, passes: 0, revenue_paise: 0 });
@@ -162,6 +170,19 @@ export async function buildReport(span, mode) {
     licences.push({ at: s.created_at, source: s.kind === 'grant' ? 'grant' : 'offline', plan: s.plan, passes, amount_paise: amount,
       email: s.email || null, detail: [s.method.toUpperCase(), s.reference].filter(Boolean).join(' · ') });
   }
+  for (const d of dodoPaid) {
+    const amount = Number(d.amount_paise || 0);
+    const row = planRow(d.plan || (d.kind === 'supporter' ? 'supporter' : null));
+    row.revenue_paise += amount;
+    const pt = point(d.paid_at);
+    if (pt) { pt.revenue_paise += amount; pt.dodo_revenue_paise += amount; }
+    // A supporter payment is a donation (or its monthly renewal), not a new pass.
+    if (d.kind !== 'pass') continue;
+    row.licences += 1; row.passes += 1;
+    if (pt) pt.dodo += 1;
+    licences.push({ at: d.paid_at, source: 'dodo', plan: d.plan, passes: 1, amount_paise: amount, email: d.email || null,
+      detail: [d.payment_id, d.currency !== 'INR' ? `${d.currency} ${(Number(d.amount_minor) / 100).toFixed(2)}, converted` : ''].filter(Boolean).join(' · ') });
+  }
   licences.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 
   const sum = (rows, f) => rows.reduce((t, r) => t + f(r), 0);
@@ -169,6 +190,9 @@ export async function buildReport(span, mode) {
   const grants = offline.filter((s) => s.kind === 'grant');
   const onlineRevenue = sum(paid, (o) => Number(o.amount_paise || 0));
   const offlineRevenue = sum(paidOffline, (s) => Number(s.amount_inr || 0) * 100);
+  const dodoRevenue = sum(dodoPaid, (d) => Number(d.amount_paise || 0));
+  const dodoPasses = dodoPaid.filter((d) => d.kind === 'pass');
+  const onlineOrders = paid.length + dodoPaid.length;
   const countBy = (rows, f) => Object.entries(rows.reduce((acc, r) => { const k = f(r) || 'unknown'; acc[k] = (acc[k] || 0) + 1; return acc; }, {}))
     .map(([key, count]) => ({ key, count })).sort((a, b) => b.count - a.count);
   const completed = started.filter((o) => o.status !== 'created').length;
@@ -178,22 +202,28 @@ export async function buildReport(span, mode) {
     mode,
     generated_at: new Date().toISOString(),
     licences: {
-      total: paid.length + offline.length,
+      total: paid.length + dodoPasses.length + offline.length,
       online: paid.length,
+      dodo: dodoPasses.length,
       offline: paidOffline.length,
       grant: grants.length,
-      passes: sum(paid, (o) => Number(o.quantity || 1)) + sum(offline, (s) => Number(s.activations || 1)),
+      passes: sum(paid, (o) => Number(o.quantity || 1)) + dodoPasses.length + sum(offline, (s) => Number(s.activations || 1)),
       multi_pass: paid.filter((o) => Number(o.quantity || 1) > 1).length + offline.filter((s) => Number(s.activations || 1) > 1).length,
       awaiting_licence: paid.filter((o) => o.status === 'paid').length
     },
     revenue: {
-      total_paise: onlineRevenue + offlineRevenue,
+      total_paise: onlineRevenue + dodoRevenue + offlineRevenue,
       online_paise: onlineRevenue,
+      dodo_paise: dodoRevenue,
       offline_paise: offlineRevenue,
-      average_order_paise: paid.length ? Math.round(onlineRevenue / paid.length) : 0
+      // Online orders on any gateway, Dodo included (supporter payments too).
+      online_orders: onlineOrders,
+      dodo_orders: dodoPaid.length,
+      supporter_payments: dodoPaid.length - dodoPasses.length,
+      average_order_paise: onlineOrders ? Math.round((onlineRevenue + dodoRevenue) / onlineOrders) : 0
     },
     checkouts: { started: started.length, completed, abandoned: started.length - completed },
-    plans: Object.values(plans).sort((a, b) => (PLANS[a.plan] ? PLANS[a.plan].days : 1e9) - (PLANS[b.plan] ? PLANS[b.plan].days : 1e9)),
+    plans: Object.values(plans).sort((a, b) => (PLANS[a.plan] ? PLANS[a.plan].days : 1e9) - (PLANS[b.plan] ? PLANS[b.plan].days : 1e9) || String(a.plan).localeCompare(String(b.plan))),
     offline_methods: countBy(paidOffline, (s) => s.method),
     emails: { by_status: countBy(emails, (e) => e.status), by_provider: countBy(emails.filter((e) => e.status === 'sent'), (e) => e.provider), queued_now: emailBacklog },
     invoices_issued: invoicesIssued,
@@ -208,6 +238,7 @@ export async function buildReport(span, mode) {
     on_record: { dodo_migrated: dodoMigrated, ...Object.fromEntries(countBy(onRecord, (r) => r.source).map((x) => [x.key, x.count])) },
     series: [...series.values()],
     recent: licences,
-    truncated
+    truncated,
+    dodo_missing: dodoMissing
   };
 }
