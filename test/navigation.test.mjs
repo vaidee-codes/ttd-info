@@ -9,6 +9,7 @@ const pages = [
   ['pass/success.html', '/pass'],
   ['demos.html', '/demos'],
   ['guides.html', '/guides'],
+  ['live.html', null],
   ['events.html', null],
   ['sevas.html', null],
   ['tokens.html', null],

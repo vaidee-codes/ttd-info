@@ -6,6 +6,11 @@ export const sourceReviews = [{
   reviewedOn: '2026-09-11',
   decision: 'hold',
   reason: 'Fixed 05:00 release copy conflicts with midnight issuance history. Darshan date and counter scope are unclear; percentage milestones are interpolated.'
+}, {
+  source: 'https://tirumalainfo.com/save-status.php',
+  reviewedOn: '2026-12-23',
+  decision: 'use on /live, labelled',
+  reason: 'The owner has permission to reuse it. Only typed-in waits, rooms, counts and the suspended flag are read, each with its own edit time. Its countdowns are simulated in the browser and are not used.'
 }];
 export const ssdQuestions = [
   ['What does the official balance mean?', 'It is the balance published for the displayed darshan date. It is not a reservation and is not a count for each counter. Availability can change while you travel or queue.'],

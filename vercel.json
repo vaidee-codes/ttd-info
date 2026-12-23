@@ -65,6 +65,9 @@
     "bom1"
   ],
   "functions": {
+    "api/live-status.mjs": {
+      "maxDuration": 30
+    },
     "api/license-activate.mjs": {
       "maxDuration": 30
     },
