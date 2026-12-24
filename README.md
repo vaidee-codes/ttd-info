@@ -1,43 +1,27 @@
-# ⚡ Tirumala Guide & TTD Autofill Assistant Support
+# TTD Autofill Assistant and Tirumala guides
 
-**Quick & Easy Form Filling for TTD Booking**
+TTD Autofill Assistant is a Chrome and Firefox extension that fills pilgrim details on the official Tirumala Tirupati Devasthanams (TTD) booking websites. This repository holds its website, [ttd-autofill.com](https://ttd-autofill.com/), which also publishes TTD booking release dates and Tirumala planning guides.
 
-[**Install from the Chrome Web Store →**](https://chromewebstore.google.com/detail/ttd-autofill-assistant/piiegkjdfbbakjmjdckgdjbbohfjfolg)
+- **Install:** [Chrome Web Store](https://chromewebstore.google.com/detail/ttd-autofill-assistant/piiegkjdfbbakjmjdckgdjbbohfjfolg) or [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/ttd-autofill-assistant/)
+- **What it does and costs:** [ttd-autofill.com/extension](https://ttd-autofill.com/extension)
+- **How to book TTD tickets:** [ttd-autofill.com/booking-guide](https://ttd-autofill.com/booking-guide)
+- **Help:** [ttd-autofill.com/support](https://ttd-autofill.com/support)
 
-The independent companion website for TTD Autofill Assistant. It combines practical Tirumala planning guides with extension installation, usage, support and privacy information.
+## What it fills
 
-<!-- Personal and family use is free. A paid software-licence pass will be required for professional or client-facing use; professional plans are coming soon. -->
+- **Pilgrim booking:** up to 6 pilgrims, with Aadhaar or passport, visa and OCI details. Needs a pass.
+- **Srivani Trust darshan:** up to 9 people. Free.
+- **Srivari Seva:** individual applications, and groups of up to 15 members. Free.
 
-## ✨ Features
+Saved details stay in the browser's local storage.
 
-- **👥 Pilgrim Booking:** Up to 6 pilgrims with passport and Visa/OCI support.
-- **🙏 Srivari Seva:** Individual and group applications, including supported file uploads.
-- **🧑‍🤝‍🧑 Group Seva:** Manage and fill up to 15 member profiles.
-- **🎟️ Srivani:** Fill up to 4 people into the current-day ticket table.
-- **🔒 Local-first:** Profiles are stored in Chrome's local extension storage.
+## Disclaimer
 
-## 📖 Documentation
+This is an independent extension and website, not affiliated with or endorsed by Tirumala Tirupati Devasthanams (TTD), Reddit or r/TirumalaDarshan. It does not book tickets, bypass CAPTCHA, OTP, queues or payments, and provides no booking guarantee.
 
-- **[Home & Installation](index.html):** Planning entry points and the extension overview.
-- **[Tirumala Guides](guides.html):** Darshan, booking, stay, travel, walking and temple essentials.
-- **[Support & Contact](support.html):** Get help or contact the developer.
-- **[Privacy Policy](PRIVACY_POLICY.md):** Local storage, supported data and file handling.
-<!--
-- **[Terms and Conditions](terms.html):** Personal/family and professional software-licence terms.
-- **[Refund and Cancellation Policy](refund-policy.html):** Cancellation and refund terms for future professional plans.
--->
+## Updating the site text
 
-## 🚀 Quick Start
-
-1. **Install:** Get it from the [Chrome Web Store](https://chromewebstore.google.com/detail/ttd-autofill-assistant/piiegkjdfbbakjmjdckgdjbbohfjfolg) and click "Add to Chrome".
-2. **Setup:** Click the extension icon and add your pilgrim details.
-3. **Book:** Go to the TTD booking page and click "Fill All Details".
-
-## ⚠️ Disclaimer
-
-This is an unofficial browser extension and independent website. Neither is affiliated with or endorsed by Tirumala Tirupati Devasthanams (TTD), Reddit, or r/TirumalaDarshan.
-
-TTD Autofill Assistant is an independent browser productivity tool and is not affiliated with or endorsed by TTD. It does not book tickets, bypass CAPTCHA, OTP, queues or payments, and provides no booking guarantee.
+Product facts and the booking guide live in `content/product.mjs`; release dates live in `content/information.mjs`. Run `node scripts/build-information.mjs`, then `npm test`. The build writes the pages, `sitemap.xml` and `llms.txt`.
 
 ## Pass API deployment gate
 

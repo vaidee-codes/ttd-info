@@ -104,6 +104,8 @@ export const counters = [
 ];
 // TTD booking release dates, copied from the "Latest updates" notices on the official booking portal.
 // Times are IST. Replace the list each month when TTD posts the next month's schedule.
+// Start each id with its type (sed-, accommodation-, arjitha-, edip-, angapradakshinam-, senior-, srivani-, srivari-seva-):
+// /booking-guide uses that prefix to show the date beside the right booking.
 export const releases = {
  reviewed: '2026-12-18',
  source: 'booking',

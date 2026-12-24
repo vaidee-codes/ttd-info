@@ -78,7 +78,10 @@ function renderReleaseList() {
   if(!releaseList) return;
   const past = releaseCards.filter(isPast).length;
   releaseList.classList.toggle('hide-past', !showPast);
-  releaseList.querySelector('[data-release-empty]').hidden = showPast || past < releaseCards.length;
+  // Written here, not in the page: crawlers read hidden text and would report that every date has passed.
+  const empty = releaseList.querySelector('[data-release-empty]');
+  empty.hidden = showPast || past < releaseCards.length;
+  if (!empty.hidden && !empty.firstChild) empty.append(el('p', '', 'Every date published so far has passed. New dates go up here as soon as TTD announces them.'));
   releaseTools.hidden = past === 0;
   togglePast.textContent = showPast ? 'Hide past releases' : `Show ${past} past release${past === 1 ? '' : 's'}`;
   togglePast.setAttribute('aria-expanded', String(showPast));

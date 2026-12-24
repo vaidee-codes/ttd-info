@@ -1,0 +1,50 @@
+# TTD Autofill
+
+> TTD Autofill Assistant is a Chrome and Firefox extension that fills pilgrim details on the official Tirumala Tirupati Devasthanams (TTD) booking websites. You save each pilgrim once, then fill the whole form in one click when booking opens. It is an independent tool, not affiliated with or endorsed by TTD. This website, https://ttd-autofill.com, also publishes TTD booking release dates and Tirumala planning guides.
+
+## TTD Autofill Assistant
+
+- Install: Chrome Web Store https://chromewebstore.google.com/detail/ttd-autofill-assistant/piiegkjdfbbakjmjdckgdjbbohfjfolg or Firefox Add-ons https://addons.mozilla.org/firefox/addon/ttd-autofill-assistant/
+- Works on: tirupatibalaji.ap.gov.in and ttdevasthanams.ap.gov.in, in Chrome or Firefox on a computer
+- Pilgrim booking: ₹300 Special Entry Darshan, Arjitha Seva and Lucky Dip, Angapradakshinam, Senior Citizens darshan, and rooms in Tirumala and Tirupati. Up to 6 pilgrims. Needs a pass.
+- Srivani Trust darshan: The pilgrim details table, for same-day and advance booking. Up to 9 people. Free.
+- Srivari Seva: The volunteer application, including address, education, profession, photo and documents. 1 volunteer. Free.
+- Srivari Seva (group): Volunteer applications for a group, one member at a time. Up to 15 members. Free.
+- Price: free to install. Pilgrim-booking autofill needs a pass: ₹99 for 7 days, ₹299 for 30 days or ₹699 for 90 days, one-time payment.
+- Data: pilgrim details stay in the user's browser and are not uploaded to our servers.
+- Languages: English, Hindi, Telugu, Tamil, Kannada, Malayalam
+- Limits: it does not book or guarantee tickets, skip queues, solve CAPTCHA, read OTPs or make payments.
+- On 24 December 2026, the Chrome Web Store showed about 20,000 users and a rating of 4.3 out of 5 from 44 ratings.
+
+## TTD booking release dates
+
+Copied from TTD's announcements, checked on 18 December 2026. TTD can change them; its portal is the final word.
+
+- Arjitha Seva Electronic DIP (lucky dip) registration, for March 2027: 19 December 2026, 10:00 AM IST, until 21 December 2026, 10:00 AM IST
+- Arjitha Seva tickets, for March 2027: 22 December 2026, 10:00 AM IST
+- Online Seva (virtual participation) tickets, for March 2027: 22 December 2026, 3:00 PM IST
+- Angapradakshinam tokens, for March 2027: 23 December 2026, 10:00 AM IST
+- Senior Citizens / Differently-abled darshan quota, for March 2027: 23 December 2026, 3:00 PM IST
+- Special Entry Darshan (₹300), for March 2027: 24 December 2026, 10:00 AM IST
+- Tiruchanoor Special Entry Darshan (₹200), for January 2027: 24 December 2026, 10:00 AM IST
+- Tirumala and Tirupati accommodation, for March 2027: 24 December 2026, 3:00 PM IST
+- Local Temples Seva tickets, for January 2027: 25 December 2026, 10:00 AM IST
+- Alipiri Srinivasa Divyanugraha Visesha Homam, for January 2027: 25 December 2026, 10:00 AM IST
+
+## Pages
+
+- [TTD Autofill Assistant](https://ttd-autofill.com/extension): what the extension fills, costs and does not do
+- [How to book TTD tickets online](https://ttd-autofill.com/booking-guide): steps for each darshan, seva and room booking
+- [Tirumala planning guides](https://ttd-autofill.com/guides): darshan routes, stays, travel and what to carry
+- [Tirumala live status](https://ttd-autofill.com/live): darshan wait, tokens and rooms, with sources
+- [SSD and Divya Darshan tokens](https://ttd-autofill.com/tokens): how the free darshan tokens work
+- [Sevas explained](https://ttd-autofill.com/sevas): daily, weekly and seasonal sevas
+- [Temple events](https://ttd-autofill.com/events): festival dates
+- [Glossary](https://ttd-autofill.com/glossary): meanings of temple terms
+- [Pass](https://ttd-autofill.com/pass): prices and purchase
+- [Demos](https://ttd-autofill.com/demos): videos of the extension in use
+- [Support](https://ttd-autofill.com/support): help, refunds and contact
+
+## Contact
+
+ttdautofill@gmail.com
