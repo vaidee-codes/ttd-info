@@ -163,6 +163,15 @@
       ]
     },
     {
+      "source": "/pass/(success|status|unsubscribe)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
       "source": "/ops/(.*)",
       "headers": [
         {
